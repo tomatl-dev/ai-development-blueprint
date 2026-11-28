@@ -1,0 +1,62 @@
+# Quality gates comunes del AI Development Blueprint, independientes del stack.
+# Solo conecta el CI con .blueprint/tools/; la lógica vive en esos scripts y se corre igual en local.
+# Estados: APROBADO, NO APLICA, OMITIDO (verde), FALLÓ y NO EJECUTADO (rojo). Un gate que no pudo
+# correr, por ejemplo sin commit base en el primer push de una rama, hace fallar el job: abre un PR.
+name: quality-gates
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+  HEAD: ${{ github.sha }}
+  # Rutas que cuentan como código para el gate de CHANGELOG (regex de grep -E). Vacía: todo salvo
+  # CHANGELOG.md, docs/ y *.md. El instalador pone aquí el code-paths del stack elegido.
+  CODE_PATHS: '{{CODE_PATHS}}'
+
+jobs:
+  secrets:
+    name: secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks con versión fija y SHA-256 verificado
+        run: .blueprint/tools/get-gitleaks.sh
+      - name: Sin secretos en el historial (salida con --redact)
+        run: .blueprint/tools/check-secrets.sh
+
+  changelog:
+    name: changelog
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: El código cambiado trae entrada en CHANGELOG.md
+        run: .blueprint/tools/check-changelog.sh "$BASE" "$HEAD" "$CODE_PATHS"
+
+# >>> if:api
+  contract:
+    name: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: El contrato de la API no rompe a los clientes
+        run: .blueprint/tools/check-contract.sh "$BASE" "$HEAD"
+# <<< if:api

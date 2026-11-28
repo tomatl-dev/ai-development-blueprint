@@ -1,0 +1,19 @@
+# Herramientas de desarrollo. Las dependencias siguen en requirements*.txt.
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+# E/W estilo, F errores, B bugs probables, S seguridad (bandit).
+select = ["E", "W", "F", "B", "S"]
+ignore = [
+    "B008", # Depends() en los argumentos es el patrón de FastAPI
+    "B905", # zip() sin strict=
+    "E501", # largo de línea: se revisa cuando se adopte `ruff format`
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108", "S311", "F811"] # assert, contraseñas de prueba, fixtures importados
+"alembic/versions/**" = ["S608", "W291"] # migraciones ya aplicadas: no se reescriben

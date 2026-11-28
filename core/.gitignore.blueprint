@@ -1,0 +1,6 @@
+# Agrega estas líneas al .gitignore del proyecto (install.sh lo hace solo si faltan)
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+.blueprint/bin/

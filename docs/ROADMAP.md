@@ -1,0 +1,46 @@
+# Roadmap
+
+- **Estado:** Aprobado (2026-11-27)
+
+Cada versión termina con evidencia verificable. Ningún módulo nuevo entra sin un caso real. La v0.1.0 se detalla en [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+
+## v0.1.0: consolidación (MVP)
+
+**Objetivo:** un framework modular, instalable y sin datos privados, que se aplica a sí mismo desde la primera tarea.
+
+- **Fundamentos del propio repo** (primero): `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md`, `./check.sh` con estados honestos y la bitácora de sesiones.
+- **Estructura** `core/`, `adapters/`, `tools/`, `quality-gates/`, `stacks/` y `install.sh`, con nombres en inglés.
+- **Compatibilidad** documentada con Claude Code, Codex (nativo, sin adaptador), Cursor y Copilot, con su nivel de validación.
+- **Instalador:** `--help`, `--dry-run`, validación, conflictos, resumen, revisión de configuraciones existentes y sin sobrescribir nunca. Lo cubren pruebas de idempotencia, de proyectos existentes y de rutas con espacios.
+- **Quality gates:** secretos con Gitleaks, CHANGELOG y contrato. Diferencian obligatorios de opcionales y solo permiten omitir con motivo y revisión humana.
+- **Core:** PRD, spec con plan y tareas, DoR y DoD por clase de cambio, y versionado libre en los proyectos destino.
+- **Contenido distribuible** sin referencias privadas.
+- **SDD y TDD aplicados** en las tareas grandes (specs 0001 y 0002) y al menos un handoff real entre sesiones.
+
+**Queda fuera:** hooks, métricas, la lista de madurez, stacks nuevos, actualizar proyectos instalados, la traducción y la publicación.
+
+## v0.2.0: guardas del agente y autoauditoría
+
+- Hooks por adaptador, empezando por Claude Code: bloquear la lectura de `.env` y correr el lint al editar. Cada hook tiene un equivalente documentado para las IAs que no tienen hooks.
+- Lista de madurez con la escala 0-5 y las 18 categorías de la auditoría.
+- Revisión de términos privados como herramienta: lista local fuera del repo, con gancho de pre-commit opcional.
+- Validación real de Codex, Cursor y Copilot en un proyecto instalado.
+- **Acciones de GitHub fijadas por SHA** en `quality-gates.yml` y en los CI de los stacks, en lugar de etiquetas (`@v4`). Riesgo R4 de la spec 0002.
+- **Gitleaks en otras plataformas** (macOS, Linux arm64) con su checksum en `gitleaks.env`.
+
+## v0.3.0: métricas y reaplicación
+
+- Métricas leídas de la API de GitHub: % de PRs con spec, CI en verde a la primera y tiempo PR → `main`.
+- `install.sh --diff`: compara un proyecto instalado con la versión actual según `.blueprint/version`, sin aplicar cambios.
+- Evaluar el formato de *delta* de OpenSpec solo si las specs crecen.
+
+## v1.0.0: validado
+
+1. La metodología completa al menos un ciclo real en un proyecto activo: spec → test en rojo → PR → producción → bitácora. Ese trabajo se hace en ese proyecto, fuera de este repo.
+2. Un segundo proyecto activo completa al menos una función con el flujo entero y sus lecciones vuelven al blueprint.
+3. Cada componente de `core/` queda *validado* o se quita.
+4. El historial está revisado y saneado, la licencia MIT incluida y la publicación aprobada.
+
+## Ideas sin compromiso
+
+Solo con un caso real: stacks nuevos (Go, Django, Next.js), un adaptador para Gemini y CI distintos de GitHub Actions.
