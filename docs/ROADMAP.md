@@ -39,7 +39,7 @@ Cada versión termina con evidencia verificable. Ningún módulo nuevo entra sin
 1. La metodología completa al menos un ciclo real en un proyecto activo: spec → test en rojo → PR → producción → bitácora. Ese trabajo se hace en ese proyecto, fuera de este repo.
 2. Un segundo proyecto activo completa al menos una función con el flujo entero y sus lecciones vuelven al blueprint.
 3. Cada componente de `core/` queda *validado* o se quita.
-4. El historial está revisado y saneado, la licencia MIT incluida y la publicación aprobada.
+4. ~~Publicación~~: el repo es público desde el 2026-12-01, con licencia MIT (`LICENSE`).
 
 ## Ideas sin compromiso
 
