@@ -25,7 +25,8 @@ Cada versión termina con evidencia verificable. Ningún módulo nuevo entra sin
 - Lista de madurez con la escala 0-5 y las 18 categorías de la auditoría.
 - Revisión de términos privados como herramienta: lista local fuera del repo, con gancho de pre-commit opcional.
 - Validación real de Codex, Cursor y Copilot en un proyecto instalado.
-- **Acciones de GitHub fijadas por SHA** en `quality-gates.yml` y en los CI de los stacks, en lugar de etiquetas (`@v4`). Riesgo R4 de la spec 0002.
+- ~~**Acciones de GitHub fijadas por SHA**~~ en `quality-gates.yml` y en los CI de los stacks. Hecho en la [spec 0003](specs/0003-repo-ci.md), junto con el CI del propio repo (workflow validado en GitHub y actionlint obligatorio en CI).
+- Dependabot (o equivalente) para mantener al día los SHA de las acciones.
 - **Gitleaks en otras plataformas** (macOS, Linux arm64) con su checksum en `gitleaks.env`.
 
 ## v0.3.0: métricas y reaplicación
