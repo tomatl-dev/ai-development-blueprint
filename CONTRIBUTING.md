@@ -1,6 +1,6 @@
 # Contribuir al blueprint
 
-¡Gracias por el interés! Este archivo es para quien quiera mejorar **el blueprint**. El `CONTRIBUTING.md` que se instala en los proyectos está en [`core/CONTRIBUTING.md`](core/CONTRIBUTING.md).
+¡Gracias por el interés! Al participar aceptas el [código de conducta](CODE_OF_CONDUCT.md). Este archivo es para quien quiera mejorar **el blueprint**. El `CONTRIBUTING.md` que se instala en los proyectos está en [`core/CONTRIBUTING.md`](core/CONTRIBUTING.md).
 
 Las reglas completas de trabajo están en [`AGENTS.md`](AGENTS.md): sirven igual para personas y para asistentes de IA. Lo esencial:
 
