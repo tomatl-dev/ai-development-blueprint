@@ -6,6 +6,10 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-01
+
+Repo público con licencia MIT y CI propio en GitHub Actions; guardas del agente (hooks de Claude Code), autoauditoría de madurez, revisión de términos privados y Gitleaks en macOS y Linux arm64.
+
 **Cambio en lo que se instala:** las acciones de `quality-gates.yml` y de los CI de los stacks ahora van fijadas por SHA. Los proyectos ya instalados no cambian; para adoptarlo, copia los `uses:` nuevos.
 
 ### Agregado
