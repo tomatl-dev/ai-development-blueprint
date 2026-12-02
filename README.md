@@ -37,12 +37,15 @@ core/                           → se copia a la raíz del proyecto (no nombra 
     operations/corrections.md   cambios hechos a mano en producción
     integrations/_template.md
 adapters/                       → uno por proveedor que lo necesita; solo apuntan a AGENTS.md
-  claude/                       CLAUDE.md (importa AGENTS.md), .claude/skills/: new-spec, new-adr, close-session
+  claude/                       CLAUDE.md (importa AGENTS.md), .claude/skills/: new-spec, new-adr, close-session;
+                                .claude/settings.json y hooks/: protect-env.py, lint-on-edit.py
   copilot/                      .github/copilot-instructions.md
 tools/                          gates sin dependencias, con tests; se instalan en .blueprint/tools/
   check-secrets.sh              secretos con Gitleaks (--redact); get-gitleaks.sh lo obtiene fijado (gitleaks.env)
   check-changelog.sh            código cambiado sin entrada en CHANGELOG → FALLÓ
   check-contract.sh             contrato del commit base contra el actual (contract_diff.py, solo biblioteca estándar)
+  maturity.py                   autoauditoría de madurez 0-5 de cualquier proyecto (no se instala; se corre desde el blueprint)
+  check-private-terms.py        términos privados con una lista fuera del repo; nunca imprime el término (no se instala)
   gate-lib.sh                   estados y códigos comunes: APROBADO, NO APLICA, OMITIDO, FALLÓ, NO EJECUTADO
   tests/                        python3 -m unittest discover -s tools/tests
 quality-gates/                  catálogo de gates (README) y workflow común github/quality-gates.yml
@@ -93,7 +96,14 @@ Por fases; cada una deja el proyecto mejor aunque no sigas con la siguiente.
 
 ## Madurez: lista rápida
 
-Úsala para auditar un proyecto (0 = no existe, 5 = existe, se usa y el CI lo hace cumplir).
+Úsala para auditar un proyecto (0 = no existe, 5 = existe, se usa y el CI lo hace cumplir). `tools/maturity.py` la llena con evidencia del repo, tenga o no el blueprint instalado:
+
+```bash
+python3 tools/maturity.py ~/repo/mi-proyecto          # tabla en Markdown
+python3 tools/maturity.py --json ~/repo/mi-proyecto   # para guardar y comparar antes y después
+```
+
+Solo da 0, 1, 3 o 5, siempre con evidencia, y nunca 5 sin un workflow que lo haga cumplir. El 2 y el 4, y lo que no se ve desde el repo (rama protegida, configuración del asistente, vulnerabilidades actuales), quedan en «Revisar a mano». Solo lee: no cambia nada del proyecto.
 
 - [ ] `AGENTS.md` como fuente única, sin contradicciones con otros archivos de instrucciones ni con la configuración global del asistente
 - [ ] ADR para decisiones difíciles de revertir
@@ -104,6 +114,29 @@ Por fases; cada una deja el proyecto mejor aunque no sigas con la siguiente.
 - [ ] Seguridad: secretos fuera del repo, de la URL del remoto de git y del build del front; validación al arrancar; dependencias sin vulnerabilidades conocidas
 - [ ] Bitácora de sesiones y «No repetir» al día
 
+## Términos privados
+
+Antes de publicar un repo, o en cada commit, revisa que no lleve nombres de clientes, proyectos o personas. La lista vive **fuera del repo**, en `~/.config/blueprint/private-terms.txt` (o en `BLUEPRINT_PRIVATE_TERMS`, o con `--terms`): un término por línea, y las líneas con `#` se ignoran.
+
+```bash
+python3 ~/repo/ai-development-blueprint/tools/check-private-terms.py            # archivos versionados
+python3 ~/repo/ai-development-blueprint/tools/check-private-terms.py --staged   # lo preparado para el commit
+```
+
+Si encuentra uno, sale FALLÓ con el archivo, la línea y el **número** del término en la lista, nunca el término. Sin lista, sale NO EJECUTADO. Como gancho opcional de [pre-commit](https://pre-commit.com/):
+
+```yaml
+- repo: local
+  hooks:
+    - id: private-terms
+      name: términos privados
+      entry: python3 /ruta/al/blueprint/tools/check-private-terms.py --staged
+      language: system
+      pass_filenames: false
+```
+
+En el propio blueprint, `./check.sh` lo corre: es obligatorio si hay lista y queda NO EJECUTADO (opcional) si no, como en el CI público.
+
 ## Compatibilidad con agentes
 
 Copia de [ARCHITECTURE §3](docs/ARCHITECTURE.md#3-compatibilidad-con-agentes); se actualiza en cuanto cambia una validación.
@@ -112,12 +145,22 @@ Copia de [ARCHITECTURE §3](docs/ARCHITECTURE.md#3-compatibilidad-con-agentes); 
 
 | Proveedor | Lee | Soporte | Qué instala el blueprint | Validación |
 |---|---|---|---|---|
-| **Claude Code** | `CLAUDE.md` (importa `@AGENTS.md`), `.claude/skills/` | Adaptador | `adapters/claude/` | `CLAUDE.md` → `AGENTS.md`: **validado** en el proyecto de origen. Skills: **sin validar** que carguen |
+| **Claude Code** | `CLAUDE.md` (importa `@AGENTS.md`), `.claude/skills/`, `.claude/settings.json` (hooks) | Adaptador | `adapters/claude/` | `CLAUDE.md` → `AGENTS.md`: **validado** en el proyecto de origen. Skills: **sin validar** que carguen. Hooks: **probados** con la entrada documentada, **sin validar** en una sesión real |
 | **Codex** | `AGENTS.md` | Nativo | **Nada** (no hay adaptador redundante) | **Sin validar** en un proyecto con el blueprint |
 | **Cursor** | `AGENTS.md` en la raíz y en subcarpetas ([documentación oficial](https://cursor.com/docs/context/rules)) | Nativo | **Nada** desde T5 (se quitó `adapters/cursor/`) | **Sin validar** en un proyecto con el blueprint |
 | **GitHub Copilot** | `.github/copilot-instructions.md` en todas sus superficies; `AGENTS.md` solo en el agente en la nube, el chat de VS Code y la CLI ([matriz oficial](https://docs.github.com/en/copilot/reference/custom-instructions-support)) | Adaptador (nativo parcial) | `adapters/copilot/` | **Sin validar** |
 
 Las skills son atajos: todo lo que hacen está escrito en los README de `docs/`, así que un asistente sin skills sigue las mismas reglas.
+
+**Guardas del agente (spec 0004).**
+
+Claude Code las hace cumplir con hooks que instala `adapters/claude/`; los demás agentes tienen un equivalente.
+
+| Guarda | Claude Code | Otros agentes |
+|---|---|---|
+| No leer `.env` | `.claude/hooks/protect-env.py` (PreToolUse) bloquea leer, editar, buscar o usar en Bash `.env` y `.env.*`, salvo `.env.example`. `permissions.deny` niega `.env` exacto por si el hook no puede correr | La regla de `AGENTS.md`, el `.gitignore`, Gitleaks en CI y las exclusiones de contenido de cada herramienta (por ejemplo, `.cursorignore` o la exclusión de contenido de Copilot) |
+| Lint al editar | `.claude/hooks/lint-on-edit.py` (PostToolUse) corre la regla de `.blueprint/lint-on-edit` sobre el archivo editado y le muestra los errores al agente. Sin ese archivo no hace nada; cada stack trae un ejemplo | El linter en pre-commit y en CI; `.blueprint/lint-on-edit` sirve de lista de comandos |
+
 
 ## Configuración del asistente
 

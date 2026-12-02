@@ -6,9 +6,18 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-01
+
+Repo público con licencia MIT y CI propio en GitHub Actions; guardas del agente (hooks de Claude Code), autoauditoría de madurez, revisión de términos privados y Gitleaks en macOS y Linux arm64.
+
 **Cambio en lo que se instala:** las acciones de `quality-gates.yml` y de los CI de los stacks ahora van fijadas por SHA. Los proyectos ya instalados no cambian; para adoptarlo, copia los `uses:` nuevos.
 
 ### Agregado
+- Gitleaks en macOS (arm64 y x86-64) y Linux arm64: `gitleaks.env` fija sus checksums oficiales y `get-gitleaks.sh` elige el de la plataforma, verifica con `sha256sum` o, en macOS, con `shasum`. El job `gitleaks-platforms` del CI lo valida en runners reales de Linux arm64 y macOS. Hasta ahora, fuera de Linux x86-64 el gate de secretos quedaba en NO EJECUTADO.
+- `tools/check-private-terms.py`: busca en los archivos versionados, o con `--staged` en lo preparado para el commit, los términos de una lista privada que vive fuera del repo. Nunca imprime el término, solo su número en la lista. Falla si la lista está versionada. `./check.sh` lo corre: obligatorio si hay lista, NO EJECUTADO opcional si no. El README trae el gancho de pre-commit. Hasta ahora esta revisión se hacía a mano.
+- `tools/maturity.py`: autoauditoría de madurez 0-5 de cualquier proyecto, con las 8 categorías de la lista rápida del README. Da 0, 1, 3 o 5 solo con evidencia del repo (nunca 5 sin un workflow que lo haga cumplir), deja en «Revisar a mano» lo que no se ve desde el repo, y saca Markdown o JSON para comparar antes y después de instalar la metodología. Solo lee.
+- Hooks de Claude Code en `adapters/claude/` (spec 0004): `protect-env.py` hace cumplir la regla de no leer `.env` y `.env.*` (salvo `.env.example`), con `permissions.deny` de respaldo; `lint-on-edit.py` corre el linter de `.blueprint/lint-on-edit` sobre cada archivo editado y le muestra los errores al agente en el momento. Los stacks traen un `lint-on-edit` de ejemplo. Hasta ahora la regla de `.env` dependía de que el agente la obedeciera.
+- `.github/dependabot.yml`: Dependabot abre cada semana, hacia `develop`, un PR que actualiza los SHA de las acciones de GitHub, para que fijarlas por SHA no deje al repo sin parches. `quality-gates/README.md` explica cómo usarlo en un proyecto.
 - CI del propio repo en GitHub Actions (`.github/workflows/ci.yml`, spec 0003): el job `check` corre `./check.sh` en modo estricto con Python 3.10 y 3.x, con Gitleaks y actionlint de versión fija y SHA-256 verificado; el job `changelog` aplica a este repo el gate de CHANGELOG que el blueprint distribuye. Hasta ahora todo se validaba solo en local.
 - Modo estricto de `check.sh` (`CHECK_STRICT=1`): ShellCheck y actionlint pasan a obligatorios, así que un NO EJECUTADO falla. Otro valor que no sea vacío, `0` o `1` es uso incorrecto (código 2). Sin la variable, nada cambia.
 - `LICENSE` con la licencia MIT, decidida en el PRD (§8). El repo ya es público y, sin este archivo, nadie tenía permiso legal de reusarlo.
@@ -19,6 +28,8 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 - `AGENTS.md`, PRD y ROADMAP reflejan que el repo es público en GitHub desde el 2026-12-01; ya no dicen «privado y local, sin remoto».
 
 ### Corregido
+- `get-gitleaks.sh` fallaba en el bash 3.2 de macOS: leía el «…» pegado a `$version` como parte del nombre de la variable. Lo atrapó el job `gitleaks-platforms`; las variables pegadas a texto no ASCII van ahora entre llaves, con una prueba que lo exige en `tools/*.sh`.
+- El `.gitignore` del blueprint no excluía `.env`: lo detectó `tools/maturity.py` al auditar el propio repo.
 - `tests/test_check_sh.py` ya no hereda `CHECK_STRICT` del entorno: en CI habría fallado.
 
 ## [0.1.0] - 2026-11-27

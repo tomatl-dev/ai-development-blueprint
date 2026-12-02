@@ -72,3 +72,24 @@ jobs:
           persist-credentials: false
       - name: El código cambiado trae entrada en CHANGELOG.md
         run: tools/check-changelog.sh "$BASE" "$HEAD" "$CODE_PATHS"
+
+  gitleaks-platforms:
+    name: gitleaks (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04-arm, macos-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks con el checksum de esta plataforma
+        run: |
+          uname -sm
+          tools/get-gitleaks.sh
+          .blueprint/bin/gitleaks version
+      - name: Gate de secretos en esta plataforma
+        run: tools/check-secrets.sh

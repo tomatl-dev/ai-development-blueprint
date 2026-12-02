@@ -21,15 +21,21 @@ Cada versión termina con evidencia verificable. Ningún módulo nuevo entra sin
 
 ## v0.2.0: guardas del agente y autoauditoría
 
-- Hooks por adaptador, empezando por Claude Code: bloquear la lectura de `.env` y correr el lint al editar. Cada hook tiene un equivalente documentado para las IAs que no tienen hooks.
-- Lista de madurez con la escala 0-5 y las 18 categorías de la auditoría.
-- Revisión de términos privados como herramienta: lista local fuera del repo, con gancho de pre-commit opcional.
+**Publicada el 2026-12-01.** Las dos líneas sin tachar pasan a v0.3.0.
+
+- ~~Hooks por adaptador, empezando por Claude Code~~: [spec 0004](specs/0004-claude-hooks.md), `.env` protegido y lint al editar, con su equivalente para las IAs sin hooks.
+- Instalar los hooks también en el propio repo del blueprint (hoy bloquearían las búsquedas de `.env` de sus pruebas y herramientas).
+- ~~Lista de madurez con la escala 0-5~~: `tools/maturity.py`, con las 8 categorías de la lista rápida del README. Las 18 categorías de la auditoría de origen son privadas y no se copian; si alguna hace falta, se agrega con su propia redacción.
+- ~~Revisión de términos privados como herramienta~~: `tools/check-private-terms.py`, con la lista fuera del repo, gancho de pre-commit opcional y control en `check.sh`. Instalarla en los proyectos queda para cuando haya un caso real.
 - Validación real de Codex, Cursor y Copilot en un proyecto instalado.
 - ~~**Acciones de GitHub fijadas por SHA**~~ en `quality-gates.yml` y en los CI de los stacks. Hecho en la [spec 0003](specs/0003-repo-ci.md), junto con el CI del propio repo (workflow validado en GitHub y actionlint obligatorio en CI).
-- Dependabot (o equivalente) para mantener al día los SHA de las acciones.
-- **Gitleaks en otras plataformas** (macOS, Linux arm64) con su checksum en `gitleaks.env`.
+- ~~Dependabot para mantener al día los SHA de las acciones~~: `.github/dependabot.yml`, semanal hacia `develop`.
+- ~~**Gitleaks en otras plataformas**~~: checksums de Linux arm64, macOS arm64 y macOS x86-64 en `gitleaks.env`, validados en runners reales del CI (salvo macOS x86-64, sin runner).
 
 ## v0.3.0: métricas y reaplicación
+
+- **Pendiente de v0.2.0:** validación real de Codex, Cursor y Copilot en un proyecto instalado, y los hooks en el propio repo del blueprint.
+- `actions/checkout` v5: GitHub ya avisa que la v4 usa Node.js 20, obsoleto (Dependabot debería proponerlo).
 
 - Métricas leídas de la API de GitHub: % de PRs con spec, CI en verde a la primera y tiempo PR → `main`.
 - `install.sh --diff`: compara un proyecto instalado con la versión actual según `.blueprint/version`, sin aplicar cambios.

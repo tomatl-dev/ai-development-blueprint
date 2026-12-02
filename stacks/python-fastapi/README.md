@@ -4,6 +4,7 @@ Archivos listos para copiar a un proyecto FastAPI (probados en un proyecto real)
 
 | Archivo | Qué hace |
 |---|---|
+| `lint-on-edit` | Reglas del hook lint-on-edit de Claude Code (spec 0004). Cópialo a `.blueprint/lint-on-edit`. |
 | `.github/workflows/ci.yml` | Jobs `tests` (Ruff, una sola cabeza de Alembic, pytest contra Postgres), `audit` (pip-audit) y `contract-export` (contrato al día). Ajusta versiones de Python y la base. |
 | `pyproject.toml` | Ruff con reglas E, W, F, B y S (seguridad). |
 | `.pre-commit-config.yaml` | Ruff y ganchos básicos (conflictos, archivos grandes, llaves privadas). |

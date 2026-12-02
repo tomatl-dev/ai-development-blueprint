@@ -1,0 +1,18 @@
+# Mantiene al día los SHA de las acciones de GitHub (spec 0003, R1).
+# Dependabot actualiza el SHA y el comentario con la etiqueta juntos.
+# Revisa los workflows del repo; los de quality-gates/ y stacks/ se actualizan a mano
+# con los mismos SHA que proponga para .github/workflows/.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
+    labels: [dependencies]
