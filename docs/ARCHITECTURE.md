@@ -115,7 +115,7 @@ No existe `--force`: en v0.1.0 el instalador no puede sobrescribir.
 | Contrato compatible | **Obligatorio con API** | Cambio de API que rompe a los clientes | `check-contract.sh` + `contract_diff.py` | `[breaking-contract: <motivo>]` |
 | Contrato al día | **Obligatorio con API** | Contrato generado distinto del versionado | Export del stack con `--check` | No se omite |
 | Lint, tests, dependencias | **Obligatorio si el stack lo define** | Lo usual | Herramientas del stack | No se omite |
-| `shellcheck`, `actionlint` | Opcional (en el `check.sh` del blueprint) | Errores de scripts y workflows | Si están instalados | NO EJECUTADO, sin bloquear |
+| `shellcheck`, `actionlint` | Opcional en el `check.sh` del blueprint; obligatorio con `CHECK_STRICT=1`, como en su CI ([spec 0003](specs/0003-repo-ci.md)) | Errores de scripts (severidad warning o mayor) y workflows | Si están instalados | Opcional: NO EJECUTADO, sin bloquear. Estricto: NO EJECUTADO falla |
 
 Códigos de salida y detalle de cada gate: [spec 0002 §3](specs/0002-quality-gates.md#3-estados-y-códigos-de-salida) y [quality-gates/README.md](../quality-gates/README.md). En el blueprint, `check.sh` corre además el gate de secretos como **obligatorio** (Gitleaks se obtiene con `tools/get-gitleaks.sh`).
 

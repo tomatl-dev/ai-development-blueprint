@@ -6,6 +6,21 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 
 ## [Sin publicar]
 
+**Cambio en lo que se instala:** las acciones de `quality-gates.yml` y de los CI de los stacks ahora van fijadas por SHA. Los proyectos ya instalados no cambian; para adoptarlo, copia los `uses:` nuevos.
+
+### Agregado
+- CI del propio repo en GitHub Actions (`.github/workflows/ci.yml`, spec 0003): el job `check` corre `./check.sh` en modo estricto con Python 3.10 y 3.x, con Gitleaks y actionlint de versión fija y SHA-256 verificado; el job `changelog` aplica a este repo el gate de CHANGELOG que el blueprint distribuye. Hasta ahora todo se validaba solo en local.
+- Modo estricto de `check.sh` (`CHECK_STRICT=1`): ShellCheck y actionlint pasan a obligatorios, así que un NO EJECUTADO falla. Otro valor que no sea vacío, `0` o `1` es uso incorrecto (código 2). Sin la variable, nada cambia.
+- `LICENSE` con la licencia MIT, decidida en el PRD (§8). El repo ya es público y, sin este archivo, nadie tenía permiso legal de reusarlo.
+
+### Cambiado
+- Acciones de GitHub fijadas por SHA, con la etiqueta en un comentario, en `quality-gates.yml` y en los CI de los stacks (riesgo R4 de la spec 0002).
+- `check.sh` corre ShellCheck con severidad warning o mayor, el estándar con que se validó v0.1.0, y actionlint revisa también `.github/workflows/` del propio repo.
+- `AGENTS.md`, PRD y ROADMAP reflejan que el repo es público en GitHub desde el 2026-12-01; ya no dicen «privado y local, sin remoto».
+
+### Corregido
+- `tests/test_check_sh.py` ya no hereda `CHECK_STRICT` del entorno: en CI habría fallado.
+
 ## [0.1.0] - 2026-11-27
 
 Primera versión del blueprint (MVP, liberación local sin publicar): instalador no destructivo e idempotente, quality gates comunes con Gitleaks, contenido del core con DoR y DoD por clase, adaptadores según el soporte nativo de `AGENTS.md` y blueprint neutral.

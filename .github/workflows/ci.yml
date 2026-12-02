@@ -1,0 +1,74 @@
+# CI del propio blueprint (spec 0003). Corre las mismas validaciones que ./check.sh en local,
+# en modo estricto, y el gate de CHANGELOG que el blueprint distribuye, sobre este repo.
+# Estados: APROBADO, NO APLICA, OMITIDO (verde), FALLÓ y NO EJECUTADO (rojo).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+  HEAD: ${{ github.sha }}
+  # Rutas que cuentan como código para el gate de CHANGELOG (regex de grep -E).
+  # Lo que no coincide (docs/, *.md de la raíz, LICENSE) no exige entrada.
+  CODE_PATHS: '^(install\.sh|check\.sh|tools/|core/|adapters/|quality-gates/|stacks/|tests/|\.github/)'
+
+jobs:
+  check:
+    name: check (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.x']
+    env:
+      CHECK_STRICT: '1'
+      ACTIONLINT_VERSION: '1.7.12'
+      ACTIONLINT_SHA256: '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Gitleaks con versión fija y SHA-256 verificado
+        run: tools/get-gitleaks.sh
+      - name: actionlint con versión fija y SHA-256 verificado
+        run: |
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$archive" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/bin" actionlint
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Versiones de las herramientas
+        run: |
+          python3 --version
+          shellcheck --version | head -n 2
+          actionlint -version | head -n 1
+      - name: Validaciones del blueprint (modo estricto)
+        run: ./check.sh
+
+  changelog:
+    name: changelog
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: El código cambiado trae entrada en CHANGELOG.md
+        run: tools/check-changelog.sh "$BASE" "$HEAD" "$CODE_PATHS"
