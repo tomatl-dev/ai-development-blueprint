@@ -54,7 +54,7 @@ work="$(mktemp -d)" || gate_not_run "No se pudo crear una carpeta temporal."
 trap 'rm -rf -- "$work"' EXIT
 asset="gitleaks_${version}_${platform}.tar.gz"
 url="https://github.com/gitleaks/gitleaks/releases/download/v${version}/${asset}"
-echo "Descargando Gitleaks $version…"
+echo "Descargando Gitleaks ${version}…"
 curl -fsSL --retry 3 -o "$work/$asset" "$url" || gate_not_run "No se pudo descargar $url."
 actual="$("${hasher[@]}" "$work/$asset" | cut -d' ' -f1)"
 [ "$actual" = "$sha" ] || gate_fail "El checksum de $asset no coincide con el fijado en gitleaks.env: no se instaló nada."

@@ -177,6 +177,16 @@ class GetGitleaks(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue((self.dest / "gitleaks").is_file())
 
+    def test_scripts_portables_a_bash_32(self):
+        """En el bash 3.2 de macOS, `$version…` lee el carácter no ASCII como parte del nombre
+        (lo atrapó el job gitleaks-platforms). Las variables pegadas a texto no ASCII van entre llaves."""
+        import re
+        pattern = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7F]")
+        for script in sorted(TOOLS.glob("*.sh")):
+            for number, line in enumerate(script.read_text(encoding="utf-8").splitlines(), start=1):
+                with self.subTest(f"{script.name}:{number}"):
+                    self.assertNotRegex(line, pattern)
+
     def test_gitleaks_env_real_fija_las_cuatro_plataformas(self):
         text = (TOOLS / "gitleaks.env").read_text()
         for key in PLATFORMS.values():

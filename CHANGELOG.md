@@ -24,6 +24,7 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 - `AGENTS.md`, PRD y ROADMAP reflejan que el repo es público en GitHub desde el 2026-12-01; ya no dicen «privado y local, sin remoto».
 
 ### Corregido
+- `get-gitleaks.sh` fallaba en el bash 3.2 de macOS: leía el «…» pegado a `$version` como parte del nombre de la variable. Lo atrapó el job `gitleaks-platforms`; las variables pegadas a texto no ASCII van ahora entre llaves, con una prueba que lo exige en `tools/*.sh`.
 - El `.gitignore` del blueprint no excluía `.env`: lo detectó `tools/maturity.py` al auditar el propio repo.
 - `tests/test_check_sh.py` ya no hereda `CHECK_STRICT` del entorno: en CI habría fallado.
 
