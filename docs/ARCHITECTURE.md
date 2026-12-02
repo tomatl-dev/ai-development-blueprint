@@ -111,7 +111,21 @@ Los nombres de archivos y carpetas instalados van en inglés y el contenido en e
 | La ruta es un enlace simbólico, o pasa por uno (por ejemplo, `docs` → otra carpeta) | Nada; no lo sigue | **Pendiente de revisión** |
 | Reinstalación, aunque sea otro día | Usa la fecha de `.blueprint/version` (o la recupera del ADR 0001 si coincide byte a byte salvo su fecha) | **Omitido**, y un **Aviso** «ya está instalado» que no cuenta como conflicto |
 
-No existe `--force`: en v0.1.0 el instalador no puede sobrescribir.
+No existe `--force`: el instalador no puede sobrescribir.
+
+### Actualizar: `install.sh --diff` (spec 0005)
+
+Solo lee. Arma el mismo plan que una instalación, con las opciones de `.blueprint/version` del destino (una opción explícita manda y el reporte lo dice), y clasifica cada archivo:
+
+| Estado | Regla |
+|---|---|
+| **Al día** | Idéntico a lo que se instalaría |
+| **Nuevo** | No existe, ni con un nombre anterior |
+| **Con otro nombre** | Existe con un nombre de `install-aliases.tsv` (carpetas completas o patrones con `*`) |
+| **Actualizable** | Archivo del blueprint con contenido distinto: `.blueprint/tools/`, `.blueprint/stack/`, `.claude/hooks/`, `.claude/skills/`, `.claude/settings.json` (marcado «revisa»), `.github/workflows/quality-gates.yml` y `.blueprint/version`. Trae el diff y, si el archivo no lleva datos del proyecto, el `cp` exacto |
+| **Del proyecto** | Cualquier otro archivo con contenido distinto: lo llena el equipo y nunca se compara |
+
+El workflow se prepara con el `CODE_PATHS` que ya tiene el destino, así que solo muestra lo que cambió en el blueprint. Códigos: `0` todo al día; `1` hay algo nuevo o actualizable; `2` uso; `3` destino inválido o sin `.blueprint/version`.
 
 **Códigos de salida:** `0` terminó (puede haber pendientes); `1` falló una escritura (la siguiente corrida completa la instalación) o hay un error interno, como un `VERSION` inexistente, vacío o que no es SemVer 2.0.0; `2` uso incorrecto; `3` el destino no es válido (un archivo, la propia carpeta del blueprint o sin permisos de escritura). Se valida en ese orden: argumentos, `VERSION` y destino, siempre antes de escribir. Detalle: [spec 0001](specs/0001-installer.md).
 

@@ -6,6 +6,9 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 
 ## [Sin publicar]
 
+### Agregado
+- `install.sh --diff` (spec 0005): para actualizar un proyecto ya instalado. Solo lee; toma las opciones de `.blueprint/version`, reconoce los nombres anteriores de `install-aliases.tsv` (no propone duplicados) y separa lo que es del blueprint (actualizable, con diff y `cp`) de lo que es del proyecto. Sale con 1 si hay algo nuevo o actualizable. Al actualizar un proyecto real, reinstalar proponía 17 copias vacías con los nombres actuales y mezclaba archivos del blueprint con documentos del proyecto en «Pendientes».
+
 ## [0.2.1] - 2026-12-01
 
 Presentación del repo público (README, comunidad y código de conducta) y acciones de GitHub al día. Sin cambios en el comportamiento del instalador ni de los gates.
