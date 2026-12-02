@@ -123,7 +123,7 @@ def check_tests(root: Path, ci: str):
     found = [p for p in files(root) if TEST_FILE.search(p.name)]
     if not found:
         return 0, ["No se encontraron archivos de prueba."]
-    evidence = [f"{len(found)} archivos de prueba."]
+    evidence = [f"Archivos de prueba: {len(found)}."]
     if GATES["tests"].search(ci):
         return 5, evidence + ["Un workflow corre las pruebas."]
     return 3, evidence + ["No se detectó un workflow que corra las pruebas (si las corre un script propio, ajusta a mano)."]

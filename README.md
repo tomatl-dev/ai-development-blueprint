@@ -1,6 +1,44 @@
-# Plantilla de desarrollo
+# AI Development Blueprint
 
-Metodología de desarrollo lista para copiar a cualquier proyecto, **sin depender del stack ni del proveedor de IA**. Cada pieza salió de un proyecto real (una API y su front) y se probó primero ahí.
+[![CI](https://github.com/tomatl-dev/ai-development-blueprint/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tomatl-dev/ai-development-blueprint/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/tomatl-dev/ai-development-blueprint)](https://github.com/tomatl-dev/ai-development-blueprint/releases)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
+
+Programar con IA es como tener un ayudante rapidísimo que cada mañana llega sin acordarse de nada: hay que explicarle todo otra vez, «listo» significa algo distinto cada día y los errores aparecen en producción. Este blueprint pone las reglas, las decisiones y el estado del trabajo **en el repo**, y hace que el CI cumpla lo que se puede automatizar.
+
+Es una metodología lista para instalar en cualquier proyecto, **sin depender del stack ni del proveedor de IA** (Claude Code, Codex, Cursor, Copilot). Cada pieza salió de un proyecto real (una API y su front) y se probó primero ahí. Para quien desarrolla con asistentes de IA, solo o en un equipo pequeño.
+
+> **In English:** a stack- and vendor-agnostic methodology for AI-assisted development. One rules file (`AGENTS.md`) for every coding agent, short specs whose acceptance criteria become tests, CI quality gates (secrets with Gitleaks, CHANGELOG, API contract) with honest states, and a session log so any person or agent can pick up the work without memory. A non-destructive installer adds it to any repo. Documentation is in Spanish for now.
+
+## Empezar en 1 minuto
+
+```bash
+git clone https://github.com/tomatl-dev/ai-development-blueprint.git
+cd ai-development-blueprint
+./install.sh --dry-run ~/repo/mi-proyecto "Mi proyecto" "Qué es, en una frase"   # ver qué haría, sin escribir nada
+./install.sh ~/repo/mi-proyecto "Mi proyecto" "Qué es, en una frase"
+python3 tools/maturity.py ~/repo/mi-proyecto                                       # medir el proyecto
+```
+
+El instalador nunca sobrescribe: lo que ya existe queda «Pendiente de revisión». Opciones y detalles en [Instalar en un proyecto](#instalar-en-un-proyecto).
+
+### Antes y después
+
+`tools/maturity.py` sobre una API pequeña con una prueba y un CI básico, antes de instalar y después de instalar y escribir su primera spec, su primer ADR y su primera entrada de bitácora:
+
+| Categoría | Antes | Después |
+|---|---|---|
+| AGENTS.md como fuente única | 0 | 3 |
+| ADR | 0 | 3 |
+| Specs antes de lo grande | 0 | 3 |
+| Contrato de la API | 0 | 5 |
+| Tests | 5 | 5 |
+| CI | 1 | 3 |
+| Seguridad | 1 | 5 |
+| Bitácora de sesiones | 0 | 3 |
+| **Promedio** | **0,9** | **3,8** |
+
+Escala: 0 no existe · 1 solo plantilla · 3 se usa · 5 además el CI lo hace cumplir. El CI se queda en 3 porque los ejemplos del stack (lint y auditoría de dependencias) se revisan y se copian a mano.
 
 ## Principios
 
@@ -59,6 +97,8 @@ VERSION                         versión del blueprint; única fuente de verdad
 Los gates comunes (secretos, CHANGELOG y contrato) se describen en [quality-gates/README.md](quality-gates/README.md).
 
 ## Instalar en un proyecto
+
+Desde una copia del blueprint (`git clone`, ver [Empezar en 1 minuto](#empezar-en-1-minuto)):
 
 ```bash
 ./install.sh --dry-run ~/repo/mi-proyecto "Mi proyecto" "Qué es, en una frase"   # primero, ver qué haría
@@ -161,6 +201,24 @@ Claude Code las hace cumplir con hooks que instala `adapters/claude/`; los demá
 | No leer `.env` | `.claude/hooks/protect-env.py` (PreToolUse) bloquea leer, editar, buscar o usar en Bash `.env` y `.env.*`, salvo `.env.example`. `permissions.deny` niega `.env` exacto por si el hook no puede correr | La regla de `AGENTS.md`, el `.gitignore`, Gitleaks en CI y las exclusiones de contenido de cada herramienta (por ejemplo, `.cursorignore` o la exclusión de contenido de Copilot) |
 | Lint al editar | `.claude/hooks/lint-on-edit.py` (PostToolUse) corre la regla de `.blueprint/lint-on-edit` sobre el archivo editado y le muestra los errores al agente. Sin ese archivo no hace nada; cada stack trae un ejemplo | El linter en pre-commit y en CI; `.blueprint/lint-on-edit` sirve de lista de comandos |
 
+
+## Cómo se construyó este repo
+
+El blueprint **se aplica a sí mismo** la metodología que distribuye, así que el repo es también un ejemplo real:
+
+| Para ver | Dónde |
+|---|---|
+| Las reglas de trabajo de este repo | [`AGENTS.md`](AGENTS.md) |
+| Qué se construye y por qué | [`docs/PRD.md`](docs/PRD.md) y [`docs/ROADMAP.md`](docs/ROADMAP.md) |
+| Specs aprobadas antes de programar, con su evidencia | [`docs/specs/`](docs/specs/) |
+| Decisiones difíciles de revertir | [`docs/adr/`](docs/adr/) |
+| La bitácora de cada sesión, con su «Estado verificado» | [`docs/sessions/`](docs/sessions/) |
+| El CI que hace cumplir los gates sobre el propio repo | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+
+## Contribuir y seguridad
+
+- Para proponer un cambio o reportar un error: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- Para reportar una vulnerabilidad sin hacerla pública: [`SECURITY.md`](SECURITY.md).
 
 ## Configuración del asistente
 
