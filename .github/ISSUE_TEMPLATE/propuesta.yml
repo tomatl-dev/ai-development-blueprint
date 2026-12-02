@@ -1,0 +1,32 @@
+name: Proponer un cambio
+description: Una mejora, una regla nueva, un stack o un adaptador.
+labels: [propuesta]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        El blueprint es ligero a propósito: cada regla tiene que ganarse su lugar y ningún módulo entra sin un caso real.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema
+      description: Qué te pasó en un proyecto real. Sin solución todavía.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Propuesta
+      description: Qué cambiarías y qué queda fuera.
+    validations:
+      required: true
+  - type: dropdown
+    id: class
+    attributes:
+      label: Clase estimada
+      description: Ver CONTRIBUTING.md. Si dudas, la mayor.
+      options:
+        - S (texto o corrección local)
+        - M (comportamiento acotado)
+        - L (seguridad, instalador, gates o varios módulos)
+        - No sé
