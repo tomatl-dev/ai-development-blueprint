@@ -1,9 +1,9 @@
 # 0003. CI del propio repo en GitHub Actions
 
-- **Estado:** Aprobada (2026-12-01), con las decisiones de §9
+- **Estado:** Hecha (2026-12-01). Aprobada el mismo día con las decisiones de §9; ajustes en §10. Estado verificado en la [bitácora](../sessions/2026-12-01-repo-publico-y-ci.md)
 - **Fecha:** 2026-12-01
 - **Tarea:** primera de v0.2.0 ([ROADMAP](../ROADMAP.md#v020-guardas-del-agente-y-autoauditoría)), clase L: toca gates y el workflow que se distribuye
-- **Rama:** `feature/repo-ci`
+- **Rama:** `feature/repo-ci` · **PR:** #3
 - **Requisitos:** [PRD](../PRD.md) N1, N8 y riesgo «un gate que no corre se toma como aprobado» · **Depende de:** [spec 0002](0002-quality-gates.md) (estados, R1 y R4)
 
 ## 1. Problema
@@ -66,15 +66,15 @@
 
 ## 4. Criterios de aceptación
 
-- [ ] **CA1.** Existe `.github/workflows/ci.yml` con los jobs `check` y `changelog`, disparadores `pull_request` y `push` a `develop` y `main`, y `permissions: contents: read`.
-- [ ] **CA2.** El job `check` corre `./check.sh` con `CHECK_STRICT=1` en Python 3.10 y en `3.x`.
-- [ ] **CA3.** Con `CHECK_STRICT=1`, shellcheck y actionlint no instalados dan NO EJECUTADO **obligatorio** y `check.sh` sale con 1. Sin la variable, siguen siendo opcionales y salen con 0.
-- [ ] **CA4.** `CHECK_STRICT` con un valor inválido sale con 2 y un mensaje de uso, sin correr los controles.
-- [ ] **CA5.** actionlint revisa también `.github/workflows/*.yml` del propio repo.
-- [ ] **CA6.** Todos los `uses:` del CI del repo, de `quality-gates.yml` y de los CI de los stacks están fijados por un SHA de 40 caracteres hexadecimales con la etiqueta en un comentario.
-- [ ] **CA7.** actionlint se descarga con versión fija y su SHA-256 se verifica antes de usarlo. Un checksum que no coincide hace fallar el paso.
-- [ ] **CA8.** El job `changelog` usa `tools/check-changelog.sh` con las rutas de §3. Un PR que cambia `tools/` sin tocar `CHANGELOG.md` sale **FALLÓ**.
-- [ ] **CA9.** En GitHub, el PR de esta tarea sale con los dos jobs en verde. Un PR de prueba, sin CHANGELOG y con código cambiado, sale en rojo y se cierra sin mergear. Los enlaces a ambas corridas quedan en la bitácora.
+- [x] **CA1.** Existe `.github/workflows/ci.yml` con los jobs `check` y `changelog`, disparadores `pull_request` y `push` a `develop` y `main`, y `permissions: contents: read`.
+- [x] **CA2.** El job `check` corre `./check.sh` con `CHECK_STRICT=1` en Python 3.10 y en `3.x`.
+- [x] **CA3.** Con `CHECK_STRICT=1`, shellcheck y actionlint no instalados dan NO EJECUTADO **obligatorio** y `check.sh` sale con 1. Sin la variable, siguen siendo opcionales y salen con 0.
+- [x] **CA4.** `CHECK_STRICT` con un valor inválido sale con 2 y un mensaje de uso, sin correr los controles.
+- [x] **CA5.** actionlint revisa también `.github/workflows/*.yml` del propio repo.
+- [x] **CA6.** Todos los `uses:` del CI del repo, de `quality-gates.yml` y de los CI de los stacks están fijados por un SHA de 40 caracteres hexadecimales con la etiqueta en un comentario.
+- [x] **CA7.** actionlint se descarga con versión fija y su SHA-256 se verifica antes de usarlo. Un checksum que no coincide hace fallar el paso.
+- [x] **CA8.** El job `changelog` usa `tools/check-changelog.sh` con las rutas de §3. Un PR que cambia `tools/` sin tocar `CHANGELOG.md` sale **FALLÓ**.
+- [x] **CA9.** En GitHub, el PR de esta tarea sale con los dos jobs en verde. Un PR de prueba, sin CHANGELOG y con código cambiado, sale en rojo y se cierra sin mergear. Los enlaces a ambas corridas quedan en la bitácora.
 
 ## 5. Plan y tareas
 
