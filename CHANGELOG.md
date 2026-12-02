@@ -6,6 +6,10 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 
 ## [Sin publicar]
 
+## [0.2.1] - 2026-12-01
+
+Presentación del repo público (README, comunidad y código de conducta) y acciones de GitHub al día. Sin cambios en el comportamiento del instalador ni de los gates.
+
 ### Agregado
 - `CODE_OF_CONDUCT.md` en español, inspirado en el Contributor Covenant 2.1, enlazado desde el README y `CONTRIBUTING.md`. Era lo único que le faltaba al perfil de comunidad de GitHub.
 - Archivos de comunidad del repo público: `CONTRIBUTING.md` (para contribuir al blueprint; el que se instala sigue en `core/`), `SECURITY.md` con el reporte privado de vulnerabilidades, plantillas de issue (error y propuesta, sin issues en blanco) y la plantilla de PR del propio repo. Antes, GitHub solo encontraba el README y la licencia.
