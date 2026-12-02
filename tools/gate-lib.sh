@@ -1,4 +1,5 @@
 # shellcheck shell=bash
+# Prueba de CI (spec 0003, CA9): este cambio no trae CHANGELOG a propósito.
 # Funciones comunes de los gates (spec 0002 §3). Se carga con `source`; no se ejecuta sola.
 #
 # Estados y códigos: APROBADO, NO APLICA y OMITIDO (0), FALLÓ (1), uso incorrecto (2)
