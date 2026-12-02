@@ -1,0 +1,18 @@
+# Nombres anteriores de archivos del blueprint (spec 0005). Los usa `install.sh --diff`
+# para no proponer duplicados en proyectos instalados con versiones que usaban otros nombres.
+#
+# Dos columnas separadas por un tabulador: <nombre actual>	<nombre anterior>
+# - Si el nombre actual es una carpeta, cubre todo lo que haya dentro.
+# - El nombre anterior puede llevar * para un patrón (por ejemplo, otro número de ADR).
+# Cada nombre nuevo que aparezca en un proyecto real se agrega con su prueba.
+docs/sessions	docs/sesiones
+docs/contract	docs/contrato
+docs/integrations	docs/integraciones
+docs/operations	docs/operacion
+docs/architecture.md	docs/arquitectura.md
+docs/glossary.md	docs/glosario.md
+docs/modules.md	docs/modulos.md
+docs/backlog.md	docs/pendientes.md
+docs/adr/0000-template.md	docs/adr/0000-plantilla.md
+docs/specs/0000-template.md	docs/specs/0000-plantilla.md
+docs/adr/0001-adopt-this-methodology.md	docs/adr/*-adoptar-*.md

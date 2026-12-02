@@ -34,6 +34,9 @@ Cada versión termina con evidencia verificable. Ningún módulo nuevo entra sin
 
 ## v0.3.0: métricas y reaplicación
 
+- ~~`install.sh --diff`~~: [spec 0005](specs/0005-install-diff.md), con la tabla de nombres anteriores `install-aliases.tsv`. Sale de actualizar un proyecto real.
+- `install.sh --update`: aplicar los «Actualizables» con respaldo, cuando `--diff` se haya usado en un proyecto.
+
 - **Pendiente de v0.2.0:** validación real de Codex, Cursor y Copilot en un proyecto instalado, y los hooks en el propio repo del blueprint.
 - `actions/checkout` v5: GitHub ya avisa que la v4 usa Node.js 20, obsoleto (Dependabot debería proponerlo).
 

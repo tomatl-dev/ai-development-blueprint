@@ -109,6 +109,7 @@ Desde una copia del blueprint (`git clone`, ver [Empezar en 1 minuto](#empezar-e
 | Opción | Qué hace |
 |---|---|
 | `-n`, `--dry-run` | Simula: el mismo resumen, sin escribir nada en el destino |
+| `--diff` | Para un proyecto ya instalado: compara con esta versión y dice qué está al día, qué es nuevo, qué ya tienes con otro nombre, qué conviene actualizar y qué es del proyecto. Solo lee. Ver [Actualizar un proyecto](#actualizar-un-proyecto-ya-instalado) |
 | `--no-api` (alias `--sin-api`) | Proyecto sin API propia: sin `docs/contract/`, sin herramientas de contrato y sin las líneas marcadas `<!-- if:api -->` |
 | `--adapters LISTA` | `claude`, `copilot`, `cursor` y `codex`, separados por comas. Por defecto, `claude,copilot`. Cursor y Codex leen `AGENTS.md` de forma nativa: se aceptan y no copian nada |
 | `--stack NOMBRE` | Copia los ejemplos de `stacks/NOMBRE` a `.blueprint/stack/`, para revisarlos a mano |
@@ -121,6 +122,26 @@ Desde una copia del blueprint (`git clone`, ver [Empezar en 1 minuto](#empezar-e
 - **Códigos de salida:** `0` terminó (puede haber pendientes); `1` falló una escritura o el blueprint está roto (por ejemplo, `VERSION` inválido); `2` uso incorrecto; `3` destino inválido. Con 1, volver a correr el mismo comando completa la instalación.
 - **Cambio incompatible:** el stack ya no es el cuarto argumento; usa `--stack`.
 - **Requisitos:** bash ≥ 4, GNU coreutils (`ln -T`, `stat -c`, `chmod --reference`), `find`, `grep`, `sed` y `cmp`. git es opcional. Validado en Linux; macOS y Windows nativo están **sin validar**.
+
+### Actualizar un proyecto ya instalado
+
+Trae la versión nueva del blueprint (`git pull`) y compara, sin escribir nada:
+
+```bash
+./install.sh --diff ~/repo/mi-proyecto
+```
+
+Toma las opciones (`--stack`, `--adapters`, `--no-api`) de `.blueprint/version` del proyecto, así que no hay que repetirlas. Clasifica cada archivo:
+
+| Estado | Qué significa | Qué hacer |
+|---|---|---|
+| **Al día** | Igual a esta versión | Nada |
+| **Nuevo** | No existe con ningún nombre | `./install.sh` con las mismas opciones lo crea sin tocar lo demás |
+| **Con otro nombre** | Ya lo tienes con un nombre anterior (por ejemplo, `docs/sesiones/` en vez de `docs/sessions/`) | Nada: no se crea el duplicado |
+| **Actualizable** | Archivo del blueprint que cambió: herramientas, hooks, skills, el workflow de gates, `.blueprint/version` | El reporte trae el diff y el `cp` exacto |
+| **Del proyecto** | Documento que tu equipo llenó (`AGENTS.md`, `CHANGELOG.md`…) | Nada: es normal que difiera |
+
+Sale con `0` si todo está al día y con `1` si hay algo nuevo o actualizable, así que sirve en CI para enterarte de que hay una versión nueva. Los nombres anteriores están en `install-aliases.tsv`.
 
 ## Plan de adopción
 

@@ -2,6 +2,7 @@
 # Instala el AI Development Blueprint en un proyecto nuevo o existente sin sobrescribir nada.
 #
 #   ./install.sh [opciones] <destino> <nombre> <descripción>      (ayuda: ./install.sh --help)
+#   ./install.sh --diff [opciones] <destino>                       (actualizar: spec 0005)
 #
 # Diseño y criterios: docs/specs/0001-installer.md. Fases:
 #   1. argumentos (código 2)  2. blueprint y VERSION (código 1)  3. destino (código 3)
@@ -18,6 +19,10 @@ sobrescribir ningún archivo. Correrlo otra vez, cualquier día, da el mismo res
 
   -h, --help              Muestra esta ayuda y termina con 0. No valida nada más.
   -n, --dry-run           Simula: mismo resumen, sin escribir en el destino.
+      --diff              Para actualizar un proyecto ya instalado: compara el destino con
+                          esta versión y clasifica cada archivo (al día, nuevo, con otro
+                          nombre, actualizable o del proyecto). Solo lee. Toma las opciones
+                          de .blueprint/version; <nombre> y <descripción> son opcionales.
       --no-api            El proyecto no ofrece API propia. Alias: --sin-api.
       --adapters LISTA    Separados por comas: claude, copilot, cursor, codex.
                           Por defecto: claude,copilot. cursor y codex leen AGENTS.md
@@ -34,6 +39,9 @@ Códigos de salida:
   1  fallo durante la escritura, o error interno (VERSION inválido, blueprint incompleto)
   2  uso incorrecto (opción, argumento, adaptador o stack inválido)
   3  destino inválido (archivo, dentro del blueprint o sin permisos)
+
+Con --diff: 0 todo al día; 1 hay archivos nuevos o actualizables; 2 uso incorrecto;
+3 destino inválido o sin .blueprint/version (instala primero).
 HELP
 }
 
@@ -46,6 +54,9 @@ WORKFLOW_REL=".github/workflows/quality-gates.yml"
 TOOLS_API=(check-contract.sh contract_diff.py)
 ADR_REL="docs/adr/0001-adopt-this-methodology.md"   # única fuente de fecha recuperable (spec §7.5)
 VERSION_REL=".blueprint/version"
+ALIASES_REL="install-aliases.tsv"                 # nombres anteriores (spec 0005)
+OWNED_PREFIXES=(.blueprint/tools/ .blueprint/stack/ .claude/hooks/ .claude/skills/)   # del blueprint
+OWNED_FILES=(".github/workflows/quality-gates.yml" ".claude/settings.json")
 TEMPLATE_EXTENSIONS="md mdc yml yaml toml sh py js mjs json txt"
 SEMVER_RE='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?(\+([0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*))?$'
 
@@ -62,7 +73,7 @@ done
 
 here="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)" || die_internal "no se pudo resolver la carpeta del blueprint"
 
-dry_run=0; api=1; update_gitignore=0; adapters_opt="$DEFAULT_ADAPTERS"; stack=""
+dry_run=0; diff_mode=0; recover_names=0; api=1; update_gitignore=0; adapters_opt="$DEFAULT_ADAPTERS"; stack=""
 declare -A seen=()
 positionals=()
 once() { [ -n "${seen[$1]:-}" ] && die_usage "la opción $1 se repite"; seen[$1]=1; }
@@ -71,6 +82,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --) shift; positionals+=("$@"); break ;;
     -n|--dry-run) once --dry-run; dry_run=1 ;;
+    --diff) once --diff; diff_mode=1 ;;
     --no-api|--sin-api) once --no-api; api=0 ;;
     --update-gitignore) once --update-gitignore; update_gitignore=1 ;;
     --adapters|--stack)
@@ -86,6 +98,15 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+if [ "$diff_mode" = 1 ]; then
+  [ "$dry_run" = 0 ] || die_usage "--diff no escribe nada: no hace falta --dry-run"
+  [ "$update_gitignore" = 0 ] || die_usage "--diff no escribe nada: --update-gitignore no aplica"
+  case ${#positionals[@]} in
+    1) positionals+=("(proyecto)" "(sin descripción)"); recover_names=1 ;;
+    3) ;;
+    *) die_usage "con --diff se espera <destino> (y, opcionales, <nombre> <descripción>); llegaron ${#positionals[@]}" ;;
+  esac
+fi
 if [ ${#positionals[@]} -eq 4 ]; then
   die_usage "sobra un argumento; el stack ya no es posicional: usa --stack ${positionals[3]}"
 elif [ ${#positionals[@]} -ne 3 ]; then
@@ -100,6 +121,32 @@ check_text() {  # $1 = etiqueta, $2 = valor
 }
 check_text "el nombre" "$name"
 check_text "la descripción" "$desc"
+
+# --diff: las opciones salen de .blueprint/version del destino; una opción explícita manda (spec 0005 §2).
+overrides=(); reg_version=""
+if [ "$diff_mode" = 1 ]; then
+  vf="$dest_arg/$VERSION_REL"
+  { [ -d "$dest_arg" ] && [ ! -L "$dest_arg/.blueprint" ] && [ -f "$vf" ] && [ ! -L "$vf" ]; } \
+    || die_dest "no tiene $VERSION_REL: instala primero con ./install.sh <destino> <nombre> <descripción>"
+  reg_get() { grep -m1 "^$1=" -- "$vf" 2>/dev/null | cut -d= -f2-; }
+  reg_version="$(reg_get version)"; reg_adapters="$(reg_get adapters)"; reg_stack="$(reg_get stack)"; reg_api="$(reg_get api)"
+  [ "$reg_stack" = none ] && reg_stack=""
+  if [ -z "${seen[--adapters]:-}" ]; then
+    [ -n "$reg_adapters" ] && adapters_opt="$reg_adapters"
+  elif [ "$adapters_opt" != "$reg_adapters" ]; then
+    overrides+=("--adapters $adapters_opt (registrada: ${reg_adapters:-ninguna})")
+  fi
+  if [ -z "${seen[--stack]:-}" ]; then
+    [ -n "$reg_stack" ] && { stack="$reg_stack"; seen[stack-value]=1; }
+  elif [ "$stack" != "$reg_stack" ]; then
+    overrides+=("--stack $stack (registrada: ${reg_stack:-ninguno})")
+  fi
+  if [ -z "${seen[--no-api]:-}" ]; then
+    [ "$reg_api" = no ] && api=0
+  elif [ "$reg_api" != no ]; then
+    overrides+=("--no-api (registrada: api=${reg_api:-?})")
+  fi
+fi
 
 adapters=()
 [ -n "$adapters_opt" ] || die_usage "--adapters está vacío; válidos: ${ALL_ADAPTERS[*]}"
@@ -143,7 +190,7 @@ done
 if [ -e "$dest_arg" ] || [ -L "$dest_arg" ]; then
   [ -d "$dest_arg" ] || die_dest "existe y no es una carpeta"
   R="$(cd -P -- "$dest_arg" && pwd -P)" || die_dest "no se puede entrar a la carpeta"
-  [ -w "$R" ] && [ -x "$R" ] || die_dest "no tiene permisos de escritura"
+  [ "$diff_mode" = 1 ] || { [ -w "$R" ] && [ -x "$R" ]; } || die_dest "no tiene permisos de escritura"
   dest_exists=1
 else
   case "$dest_arg" in /*) abs="$dest_arg" ;; *) abs="$PWD/$dest_arg" ;; esac
@@ -219,6 +266,18 @@ inspect_path() {
 }
 
 esc() { printf '%s' "$1" | sed -e 's/[\\&|/]/\\&/g'; }
+# --diff sin <nombre>: se recuperan de AGENTS.md del proyecto (línea 1 y la de la descripción en la
+# plantilla), para que las plantillas sin tocar no salgan como diferencias (spec 0005 §10).
+names_note=""
+if [ "$recover_names" = 1 ] && [ -f "$R/AGENTS.md" ] && [ ! -L "$R/AGENTS.md" ]; then
+  first="$(head -n1 -- "$R/AGENTS.md")"
+  if [[ "$first" == "# AGENTS.md: "* ]] && [ -n "${first#"# AGENTS.md: "}" ]; then
+    name="${first#"# AGENTS.md: "}"
+    desc_line="$(grep -n -x -F -- '{{DESCRIPTION}}' "$here/core/AGENTS.md" | head -n1 | cut -d: -f1)"
+    [ -n "$desc_line" ] && candidate="$(sed -n "${desc_line}p" -- "$R/AGENTS.md")" && [ -n "$candidate" ] && desc="$candidate"
+    names_note="Nombre y descripción: tomados de AGENTS.md"
+  fi
+fi
 name_esc="$(esc "$name")"; desc_esc="$(esc "$desc")"
 # Marcas de API: <!-- if:api --> por línea (Markdown) y el bloque «# >>> if:api» … «# <<< if:api» (YAML).
 if [ "$api" = 1 ]; then
@@ -229,6 +288,11 @@ fi
 code_paths=""
 if [ -n "$stack" ] && [ -f "$here/stacks/$stack/code-paths" ]; then
   code_paths="$(grep -m1 -v '^[[:space:]]*$' "$here/stacks/$stack/code-paths")"
+fi
+if [ "$diff_mode" = 1 ] && [ -f "$R/$WORKFLOW_REL" ] && [ ! -L "$R/$WORKFLOW_REL" ]; then
+  # El workflow lleva el CODE_PATHS del proyecto: se usa el suyo para que no salga como diferencia (spec 0005 §3).
+  own_paths="$(grep -m1 -E "^  CODE_PATHS: '.*'\$" -- "$R/$WORKFLOW_REL" | sed -E "s/^  CODE_PATHS: '(.*)'\$/\1/")"
+  [ -n "$own_paths" ] && code_paths="$own_paths"
 fi
 code_paths_esc="$(esc "$code_paths")"
 
@@ -303,12 +367,14 @@ valid_date "$install_date" || die_internal "la fecha de hoy no es válida"
 # --- 4b. Archivos del blueprint, procesados en la carpeta temporal --------------
 
 staged="$work/files"
+declare -A source_of=()   # ruta relativa → archivo del blueprint (para sugerir cp en --diff)
 add_items() {  # $1 = carpeta origen, $2 = prefijo destino, $3 = template|copy
   local rel
   while IFS= read -r rel; do
     [ -n "$rel" ] || continue
     [ "$2$rel" = ".gitignore.blueprint" ] && continue
     if [ "$api" = 0 ] && [[ "$2$rel" == docs/contract/* ]]; then continue; fi
+    source_of["$2$rel"]="$1/$rel"
     if [ "$3" = template ]; then stage_template "$1/$rel" "$staged/$2$rel" "$install_date"
     else stage_copy "$1/$rel" "$staged/$2$rel"; fi || die_internal "no se pudo preparar $2$rel"
   done < <(list_sources "$1")
@@ -323,6 +389,7 @@ tools=("${TOOLS_ALWAYS[@]}")
 [ "$api" = 1 ] && tools+=("${TOOLS_API[@]}")
 for tool in "${tools[@]}"; do
   [ -f "$here/tools/$tool" ] || die_internal "el blueprint está incompleto: falta tools/$tool"
+  source_of[".blueprint/tools/$tool"]="$here/tools/$tool"
   stage_copy "$here/tools/$tool" "$staged/.blueprint/tools/$tool" || die_internal "no se pudo preparar $tool"
 done
 [ -f "$here/$WORKFLOW_SRC" ] || die_internal "el blueprint está incompleto: falta $WORKFLOW_SRC"
@@ -344,6 +411,113 @@ done <"$here/core/.gitignore.blueprint"
   (IFS=,; printf 'adapters=%s\n' "${adapters[*]}")
   printf 'stack=%s\napi=%s\n' "${stack:-none}" "$([ "$api" = 1 ] && echo yes || echo no)"
 } >"$work/version"
+
+# --- 4b (solo --diff). Clasificar contra el destino, reportar y terminar (spec 0005)
+
+is_owned() {
+  local prefix
+  for prefix in "${OWNED_PREFIXES[@]}"; do [[ "$1" == "$prefix"* ]] && return 0; done
+  case " ${OWNED_FILES[*]} $VERSION_REL " in *" $1 "*) return 0 ;; esac
+  return 1
+}
+
+aliases_cur=(); aliases_old=()
+if [ -f "$here/$ALIASES_REL" ]; then
+  while IFS=$'\t' read -r cur old; do
+    case "$cur" in ''|'#'*) continue ;; esac
+    [ -n "$old" ] && { aliases_cur+=("$cur"); aliases_old+=("$old"); }
+  done <"$here/$ALIASES_REL"
+fi
+alias_for() {  # nombre anterior presente en el destino para $1, si lo hay
+  local rel="$1" i cur old match
+  for i in "${!aliases_cur[@]}"; do
+    cur="${aliases_cur[i]}"; old="${aliases_old[i]}"
+    if [ "$rel" = "$cur" ]; then
+      if [[ "$old" == *'*'* ]]; then
+        match="$(cd -- "$R" && compgen -G "$old" | LC_ALL=C sort | head -n1)"
+        [ -n "$match" ] && { printf '%s' "$match"; return 0; }
+      elif [ -e "$R/$old" ] && [ ! -L "$R/$old" ]; then printf '%s' "$old"; return 0
+      fi
+    elif [[ "$rel" == "$cur/"* ]] && [ -d "$R/$old" ] && [ ! -L "$R/$old" ]; then
+      printf '%s/' "$old"; return 0
+    fi
+  done
+  return 1
+}
+
+if [ "$diff_mode" = 1 ]; then
+  up_to_date=0; new_items=(); renamed=(); updatable=(); project=(); updatable_rel=(); updatable_src=()
+  classify() {  # $1 = ruta relativa, $2 = archivo preparado
+    local rel="$1" prepared="$2" old
+    inspect_path "$rel"
+    case "$path_state" in
+      missing)
+        if old="$(alias_for "$rel")"; then renamed+=("$rel → $old"); else new_items+=("$rel"); fi ;;
+      file)
+        if cmp -s -- "$prepared" "$R/$rel"; then up_to_date=$((up_to_date + 1))
+        elif is_owned "$rel"; then
+          if [ "$rel" = ".claude/settings.json" ]; then updatable+=("$rel (revisa: puede tener permisos propios)")
+          else updatable+=("$rel"); fi
+          updatable_rel+=("$rel"); updatable_src+=("$prepared")
+        else project+=("$rel"); fi ;;
+      pending) project+=("$rel: $path_reason") ;;
+    esac
+  }
+  while IFS= read -r rel; do
+    classify "$rel" "$staged/$rel"
+  done < <(cd -- "$staged" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)
+  classify "$VERSION_REL" "$work/version"
+  inspect_path ".gitignore"
+  if [ "$path_state" = file ]; then
+    missing_lines=0
+    for line in "${gitignore_lines[@]}"; do grep -qxF -- "$line" "$R/.gitignore" || missing_lines=$((missing_lines + 1)); done
+    [ "$missing_lines" -eq 0 ] || project+=(".gitignore: faltan $missing_lines líneas del blueprint (./install.sh --update-gitignore las agrega)")
+  elif [ "$path_state" = missing ]; then new_items+=(".gitignore")
+  fi
+
+  section() {  # $1 = título, resto = elementos
+    local title="$1"; shift
+    printf '%s (%d):\n' "$title" "$#"
+    [ $# -gt 0 ] && printf '  %s\n' "$@"
+    return 0
+  }
+  echo "DIFERENCIAS (--diff): no se escribió nada en el destino."
+  echo "Destino: $dest_arg"
+  shown_adapters="$(printf '%s, ' "${adapters[@]}")"
+  echo "Blueprint $version · Adaptadores: ${shown_adapters%, } · Stack: ${stack:-ninguno} · API: $([ "$api" = 1 ] && echo sí || echo no)"
+  echo "Versión instalada: ${reg_version:-desconocida} · disponible: $version"
+  echo "Opciones: tomadas de $VERSION_REL"
+  [ -n "$names_note" ] && echo "$names_note"
+  [ ${#overrides[@]} -gt 0 ] && printf '  la línea de comandos manda: %s\n' "${overrides[@]}"
+  echo
+  echo "Al día: $up_to_date archivos"
+  section "Nuevos" "${new_items[@]}"
+  section "Con otro nombre" "${renamed[@]}"
+  section "Actualizables" "${updatable[@]}"
+  section "Del proyecto" "${project[@]}"
+  section "Avisos" "${warnings[@]}"
+  if [ ${#updatable_rel[@]} -gt 0 ]; then
+    echo
+    echo "Cambios en los archivos del blueprint (desde la carpeta del proyecto):"
+    for i in "${!updatable_rel[@]}"; do
+      rel="${updatable_rel[i]}"; src="${source_of[$rel]:-}"
+      echo
+      if [ -n "$src" ] && cmp -s -- "$src" "${updatable_src[i]}"; then
+        printf '# %s: cp "%s" "%s"\n' "$rel" "$src" "$rel"
+      else
+        printf '# %s: lleva datos del proyecto; aplica el diff a mano\n' "$rel"
+      fi
+      diff -u --label "a/$rel" --label "b/$rel" -- "$R/$rel" "${updatable_src[i]}" || true
+    done
+  fi
+  echo
+  echo "Siguiente:"
+  echo "  1. Actualizables: copia o aplica cada cambio de arriba. Revisa antes .claude/settings.json."
+  echo "  2. Nuevos: ./install.sh <mismas opciones> <destino> <nombre> <descripción> los crea sin tocar lo demás."
+  echo "  3. «Con otro nombre» y «Del proyecto» no necesitan nada."
+  [ ${#new_items[@]} -eq 0 ] && [ ${#updatable_rel[@]} -eq 0 ] && exit 0
+  exit 1
+fi
 
 # --- 4c. Acción por archivo (spec §7.3) -----------------------------------------
 
