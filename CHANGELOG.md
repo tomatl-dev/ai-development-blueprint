@@ -6,11 +6,11 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 
 ## [Sin publicar]
 
-
 ### Agregado
 - `install.sh --diff` (spec 0005): para actualizar un proyecto ya instalado. Solo lee; toma las opciones de `.blueprint/version`, reconoce los nombres anteriores de `install-aliases.tsv` (no propone duplicados) y separa lo que es del blueprint (actualizable, con diff y `cp`) de lo que es del proyecto. Sale con 1 si hay algo nuevo o actualizable. Al actualizar un proyecto real, reinstalar proponía 17 copias vacías con los nombres actuales y mezclaba archivos del blueprint con documentos del proyecto en «Pendientes».
 
 ### Corregido
+- `install.sh --diff` daba dos falsos avisos en el primer proyecto real: proponía como «Nuevos» los ejemplos de `.blueprint/stack/` que el proyecto ya había revisado y borrado, y marcaba como «Actualizable» el workflow solo porque el proyecto usa su propia ruta de contrato (aplicar ese diff habría roto el gate). Ahora conserva la ruta del proyecto y anota los ejemplos borrados en una línea.
 - `tools/maturity.py` no reconocía la estructura en español de instalaciones anteriores (`docs/sesiones/`, `docs/contrato/` y el ADR de adopción `NNNN-adoptar-…`) y calificaba de menos a esos proyectos. Lo encontró la actualización de un proyecto real.
 
 

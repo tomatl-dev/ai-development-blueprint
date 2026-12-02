@@ -394,6 +394,14 @@ for tool in "${tools[@]}"; do
 done
 [ -f "$here/$WORKFLOW_SRC" ] || die_internal "el blueprint está incompleto: falta $WORKFLOW_SRC"
 stage_template "$here/$WORKFLOW_SRC" "$staged/$WORKFLOW_REL" "$install_date" || die_internal "no se pudo preparar $WORKFLOW_REL"
+if [ "$diff_mode" = 1 ] && [ -f "$R/$WORKFLOW_REL" ] && [ ! -L "$R/$WORKFLOW_REL" ]; then
+  # Como CODE_PATHS: la ruta del contrato que use el proyecto es suya, no una diferencia (spec 0005 §11).
+  contract_re='^[[:space:]]+run: \.blueprint/tools/check-contract\.sh "\$BASE" "\$HEAD"( .*)?$'
+  own_line="$(grep -m1 -E "$contract_re" -- "$R/$WORKFLOW_REL")"
+  if [ -n "$own_line" ]; then
+    sed -i -E "s|$contract_re|$(esc "$own_line")|" -- "$staged/$WORKFLOW_REL" || die_internal "no se pudo preparar $WORKFLOW_REL"
+  fi
+fi
 [ -n "$stack" ] && add_items "$here/stacks/$stack" ".blueprint/stack/" copy
 
 unreplaced="$(cd -- "$staged" && grep -rlE '\{\{[A-Z][A-Z_]*\}\}' -- . 2>/dev/null | grep -v '^\./\.blueprint/stack/' | head -n1)"
@@ -446,13 +454,15 @@ alias_for() {  # nombre anterior presente en el destino para $1, si lo hay
 }
 
 if [ "$diff_mode" = 1 ]; then
-  up_to_date=0; new_items=(); renamed=(); updatable=(); project=(); updatable_rel=(); updatable_src=()
+  up_to_date=0; stack_removed=0; new_items=(); renamed=(); updatable=(); project=(); updatable_rel=(); updatable_src=()
   classify() {  # $1 = ruta relativa, $2 = archivo preparado
     local rel="$1" prepared="$2" old
     inspect_path "$rel"
     case "$path_state" in
       missing)
-        if old="$(alias_for "$rel")"; then renamed+=("$rel → $old"); else new_items+=("$rel"); fi ;;
+        if [[ "$rel" == .blueprint/stack/* ]] && [ ! -e "$R/.blueprint/stack" ]; then
+          stack_removed=$((stack_removed + 1))   # se revisan y se borran (README): no son nuevos
+        elif old="$(alias_for "$rel")"; then renamed+=("$rel → $old"); else new_items+=("$rel"); fi ;;
       file)
         if cmp -s -- "$prepared" "$R/$rel"; then up_to_date=$((up_to_date + 1))
         elif is_owned "$rel"; then
@@ -491,6 +501,7 @@ if [ "$diff_mode" = 1 ]; then
   [ ${#overrides[@]} -gt 0 ] && printf '  la línea de comandos manda: %s\n' "${overrides[@]}"
   echo
   echo "Al día: $up_to_date archivos"
+  [ "$stack_removed" -gt 0 ] && echo "Ejemplos del stack: no están en el proyecto ($stack_removed archivos de .blueprint/stack/); se borran después de revisarlos, no hace falta nada"
   section "Nuevos" "${new_items[@]}"
   section "Con otro nombre" "${renamed[@]}"
   section "Actualizables" "${updatable[@]}"

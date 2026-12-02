@@ -151,6 +151,27 @@ class Diff(DiffBase):
         self.assertIn("-      - uses: actions/checkout@" + "a" * 40, diff_text)
         self.assertNotIn("CODE_PATHS", diff_text, "El CODE_PATHS del proyecto no es una diferencia")
 
+    def test_ejemplos_del_stack_borrados_no_son_nuevos(self):
+        """Uso real: los ejemplos de .blueprint/stack/ se revisan y se borran (README)."""
+        self.install("--stack", "python-fastapi")
+        shutil.rmtree(self.dest / ".blueprint/stack")
+        result = self.diff()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(section(result.stdout, "Nuevos"), [])
+        self.assertIn("Ejemplos del stack: no están en el proyecto", result.stdout)
+
+    def test_workflow_conserva_la_ruta_del_contrato(self):
+        """Uso real: el proyecto apunta el gate de contrato a su propia ruta."""
+        self.install("--stack", "python-fastapi")
+        workflow = self.dest / ".github/workflows/quality-gates.yml"
+        text = workflow.read_text()
+        new_text = re.sub(r'(check-contract\.sh "\$BASE" "\$HEAD")$', r"\1 docs/contrato/openapi.json", text, flags=re.M)
+        self.assertNotEqual(new_text, text)
+        workflow.write_text(new_text)
+        result = self.diff()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(section(result.stdout, "Actualizables"), [])
+
     def test_version_registrada_vieja(self):
         self.install()
         version_file = self.dest / ".blueprint/version"
