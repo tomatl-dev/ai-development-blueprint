@@ -19,6 +19,7 @@ GIT_ENV = {"GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.invalid"
            "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.invalid"}
 # Nombres de instalaciones anteriores vistos en un proyecto real (spec 0005 §3).
 OLD_NAMES = {
+    "docs/sessions/template.md": "docs/sesiones/plantilla.md",
     "docs/sessions": "docs/sesiones",
     "docs/architecture.md": "docs/arquitectura.md",
     "docs/glossary.md": "docs/glosario.md",
@@ -31,6 +32,19 @@ OLD_NAMES = {
     "docs/specs/0000-template.md": "docs/specs/0000-plantilla.md",
     "docs/adr/0001-adopt-this-methodology.md": "docs/adr/0010-adoptar-ai-development-blueprint.md",
 }
+
+
+def move_to_old_names(dest: Path) -> None:
+    """Renombra a los nombres anteriores; si la carpeta anterior ya existe, mueve su contenido."""
+    for current, old in OLD_NAMES.items():
+        src, dst = dest / current, dest / old
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir() and dst.is_dir():
+            for child in src.iterdir():
+                shutil.move(str(child), str(dst / child.name))
+            src.rmdir()
+        else:
+            shutil.move(str(src), str(dst))
 
 
 def section(output: str, title: str) -> list[str]:
@@ -112,12 +126,14 @@ class Diff(DiffBase):
     def test_ca3_ca7_nombres_anteriores_sin_duplicados(self):
         """El caso real: una instalación con los nombres en español no recibe duplicados."""
         self.install("--stack", "python-fastapi")
-        for current, old in OLD_NAMES.items():
-            (self.dest / old).parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(self.dest / current), str(self.dest / old))
+        move_to_old_names(self.dest)
         result = self.diff()
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(section(result.stdout, "Nuevos"), [])
+        # Las skills se instalaron antes del cambio de nombres: se proponen ya adaptadas (spec 0005 §12).
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(sorted(section(result.stdout, "Actualizables")),
+                         [".claude/skills/close-session/SKILL.md", ".claude/skills/new-adr/SKILL.md", ".claude/skills/new-spec/SKILL.md"])
+        self.assertIn("+2. **Escribe** `docs/sesiones/", result.stdout)
         renamed = section(result.stdout, "Con otro nombre")
         self.assertIn("docs/sessions/README.md → docs/sesiones/", renamed)
         self.assertIn("docs/architecture.md → docs/arquitectura.md", renamed)
@@ -171,6 +187,46 @@ class Diff(DiffBase):
         result = self.diff()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(section(result.stdout, "Actualizables"), [])
+
+    def spanish_project(self):
+        """Una instalación con los nombres anteriores, sin skills ni PRD (como el proyecto real)."""
+        self.install("--stack", "python-fastapi")
+        move_to_old_names(self.dest)
+        shutil.rmtree(self.dest / ".claude/skills")
+        (self.dest / "docs/prd.md").unlink()
+
+    def test_instalar_respeta_los_nombres_anteriores(self):
+        """Uso real: correr install.sh directo creó 13 duplicados en inglés."""
+        self.spanish_project()
+        result = self.run_install(str(self.dest), "Demo", "Proyecto de prueba")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        created = section(result.stdout, "Creados")
+        self.assertEqual(sorted(created), [".claude/skills/close-session/SKILL.md", ".claude/skills/new-adr/SKILL.md",
+                                           ".claude/skills/new-spec/SKILL.md", "docs/prd.md"])
+        self.assertIn("docs/sessions/README.md → docs/sesiones/", section(result.stdout, "Con otro nombre (no se crea)"))
+        for current in OLD_NAMES:
+            self.assertFalse((self.dest / current).exists(), f"Se creó el duplicado {current}")
+
+    def test_skills_usan_los_nombres_del_proyecto(self):
+        self.spanish_project()
+        self.run_install(str(self.dest), "Demo", "Proyecto de prueba")
+        skill = (self.dest / ".claude/skills/close-session/SKILL.md").read_text()
+        self.assertIn("docs/sesiones/plantilla.md", skill)
+        self.assertNotIn("docs/sessions", skill)
+        spec = (self.dest / ".claude/skills/new-spec/SKILL.md").read_text()
+        for old in ("docs/specs/0000-plantilla.md", "docs/contrato", "docs/modulos.md", "docs/pendientes.md"):
+            self.assertIn(old, spec)
+        result = self.diff()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(section(result.stdout, "Nuevos"), [])
+        self.assertEqual(section(result.stdout, "Actualizables"), [])
+
+    def test_aviso_si_las_opciones_difieren_de_las_registradas(self):
+        """Uso real: reinstalar sin --stack registró stack=ninguno sin decir nada."""
+        self.install("--stack", "python-fastapi")
+        result = self.run_install(str(self.dest), "Demo", "Proyecto de prueba")
+        self.assertIn("opciones distintas a las registradas", " ".join(section(result.stdout, "Avisos")))
+        self.assertIn("--stack python-fastapi", result.stdout)
 
     def test_version_registrada_vieja(self):
         self.install()

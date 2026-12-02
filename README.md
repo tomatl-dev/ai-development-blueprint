@@ -115,7 +115,7 @@ Desde una copia del blueprint (`git clone`, ver [Empezar en 1 minuto](#empezar-e
 | `--stack NOMBRE` | Copia los ejemplos de `stacks/NOMBRE` a `.blueprint/stack/`, para revisarlos a mano |
 | `--update-gitignore` | Agrega al `.gitignore` existente solo las líneas que faltan |
 
-- **Nunca sobrescribe.** Cada archivo sale como **Creado**, **Omitido (idéntico)** o **Pendiente de revisión** (con su motivo), y el resumen final los lista. No sigue enlaces simbólicos dentro del destino.
+- **Nunca sobrescribe.** Cada archivo sale como **Creado**, **Omitido (idéntico)** o **Pendiente de revisión** (con su motivo), y el resumen final los lista. Si el proyecto ya lo tiene con un nombre anterior (`install-aliases.tsv`), no crea el duplicado, y las skills se adaptan a esos nombres. No sigue enlaces simbólicos dentro del destino.
 - **Idempotente en cualquier día:** repetirlo no crea ni modifica nada. La fecha de la primera instalación se conserva en `.blueprint/version` y en el ADR 0001.
 - **Revisa sin corregir:** `CLAUDE.md` sin `@AGENTS.md`, un `.gitignore` al que le faltan líneas, un CI que ya revisa el CHANGELOG y remotos de git con credenciales (sin mostrar la URL).
 - Deja `.blueprint/version` (versión, fecha y opciones), `.blueprint/tools/` (los gates y, con API, las herramientas de contrato) y `.github/workflows/quality-gates.yml` (sin el job `contract` con `--no-api`). Agrega `.blueprint/bin/` al `.gitignore`, donde `get-gitleaks.sh` deja Gitleaks.

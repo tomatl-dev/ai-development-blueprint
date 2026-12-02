@@ -223,7 +223,7 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 work="$(mktemp -d "${TMPDIR:-/tmp}/blueprint-install.XXXXXX" 2>/dev/null)" || { work=""; die_internal "no se pudo crear la carpeta temporal"; }
 
-created=(); omitted=(); pending=(); modified=(); warnings=()
+created=(); omitted=(); pending=(); modified=(); warnings=(); renamed_skip=()
 plan_rel=(); plan_staged=()          # archivos por crear
 pending_add() { pending+=("$1: $2"); }
 
@@ -364,6 +364,33 @@ fi
 [ -n "$install_date" ] || install_date="$(date +%F)"
 valid_date "$install_date" || die_internal "la fecha de hoy no es válida"
 
+# --- 4a'. Nombres anteriores (install-aliases.tsv, spec 0005) ---------------------
+
+aliases_cur=(); aliases_old=()
+if [ -f "$here/$ALIASES_REL" ]; then
+  while IFS=$'\t' read -r cur old; do
+    case "$cur" in ''|'#'*) continue ;; esac
+    [ -n "$old" ] && { aliases_cur+=("$cur"); aliases_old+=("$old"); }
+  done <"$here/$ALIASES_REL"
+fi
+alias_for() {  # nombre anterior presente en el destino para $1, si lo hay
+  local rel="$1" i cur old match
+  [ -d "$R" ] || return 1
+  for i in "${!aliases_cur[@]}"; do
+    cur="${aliases_cur[i]}"; old="${aliases_old[i]}"
+    if [ "$rel" = "$cur" ]; then
+      if [[ "$old" == *'*'* ]]; then
+        match="$(cd -- "$R" && compgen -G "$old" | LC_ALL=C sort | head -n1)"
+        [ -n "$match" ] && { printf '%s' "$match"; return 0; }
+      elif [ -e "$R/$old" ] && [ ! -L "$R/$old" ]; then printf '%s' "$old"; return 0
+      fi
+    elif [[ "$rel" == "$cur/"* ]] && [ -d "$R/$old" ] && [ ! -L "$R/$old" ]; then
+      printf '%s/' "$old"; return 0
+    fi
+  done
+  return 1
+}
+
 # --- 4b. Archivos del blueprint, procesados en la carpeta temporal --------------
 
 staged="$work/files"
@@ -404,6 +431,19 @@ if [ "$diff_mode" = 1 ] && [ -f "$R/$WORKFLOW_REL" ] && [ ! -L "$R/$WORKFLOW_REL
 fi
 [ -n "$stack" ] && add_items "$here/stacks/$stack" ".blueprint/stack/" copy
 
+# Las skills nombran rutas de docs/: si el proyecto usa nombres anteriores, se adaptan a los suyos
+# (spec 0005 §12). Solo pares sin patrón cuyo nombre anterior existe; en el orden de la tabla.
+if [ -d "$staged/.claude/skills" ]; then
+  for i in "${!aliases_cur[@]}"; do
+    cur="${aliases_cur[i]}"; old="${aliases_old[i]}"
+    [[ "$old" == *'*'* ]] && continue
+    [ -e "$R/$old" ] && [ ! -L "$R/$old" ] || continue
+    while IFS= read -r skill; do
+      sed -i "s#${cur//./\\.}#$(esc "$old")#g" -- "$skill" || die_internal "no se pudo adaptar $skill"
+    done < <(find "$staged/.claude/skills" -type f -name '*.md')
+  done
+fi
+
 unreplaced="$(cd -- "$staged" && grep -rlE '\{\{[A-Z][A-Z_]*\}\}' -- . 2>/dev/null | grep -v '^\./\.blueprint/stack/' | head -n1)"
 [ -z "$unreplaced" ] || die_internal "quedó una marca sin reemplazar en ${unreplaced#./}"
 
@@ -426,30 +466,6 @@ is_owned() {
   local prefix
   for prefix in "${OWNED_PREFIXES[@]}"; do [[ "$1" == "$prefix"* ]] && return 0; done
   case " ${OWNED_FILES[*]} $VERSION_REL " in *" $1 "*) return 0 ;; esac
-  return 1
-}
-
-aliases_cur=(); aliases_old=()
-if [ -f "$here/$ALIASES_REL" ]; then
-  while IFS=$'\t' read -r cur old; do
-    case "$cur" in ''|'#'*) continue ;; esac
-    [ -n "$old" ] && { aliases_cur+=("$cur"); aliases_old+=("$old"); }
-  done <"$here/$ALIASES_REL"
-fi
-alias_for() {  # nombre anterior presente en el destino para $1, si lo hay
-  local rel="$1" i cur old match
-  for i in "${!aliases_cur[@]}"; do
-    cur="${aliases_cur[i]}"; old="${aliases_old[i]}"
-    if [ "$rel" = "$cur" ]; then
-      if [[ "$old" == *'*'* ]]; then
-        match="$(cd -- "$R" && compgen -G "$old" | LC_ALL=C sort | head -n1)"
-        [ -n "$match" ] && { printf '%s' "$match"; return 0; }
-      elif [ -e "$R/$old" ] && [ ! -L "$R/$old" ]; then printf '%s' "$old"; return 0
-      fi
-    elif [[ "$rel" == "$cur/"* ]] && [ -d "$R/$old" ] && [ ! -L "$R/$old" ]; then
-      printf '%s/' "$old"; return 0
-    fi
-  done
   return 1
 }
 
@@ -542,6 +558,8 @@ plan_file() {  # $1 = ruta relativa, $2 = archivo preparado
       if cmp -s -- "$source" "$R/$rel"; then omitted+=("$rel")
       else pending_add "$rel" "ya existe con contenido distinto"; fi ;;
     missing)
+      local old
+      if old="$(alias_for "$rel")"; then renamed_skip+=("$rel → $old"); return; fi   # spec 0005 §12
       if [ -e "$path_writable_dir" ] && { [ ! -w "$path_writable_dir" ] || [ ! -x "$path_writable_dir" ]; }; then
         local where="${path_writable_dir#"$R"}"; where="${where#/}"
         case " ${perm_errors[*]} " in *" ${where:-.} "*) ;; *) perm_errors+=("${where:-.}") ;; esac
@@ -585,6 +603,17 @@ case "$path_state" in
 esac
 
 plan_file "$VERSION_REL" "$work/version"
+inspect_path "$VERSION_REL"
+if [ "$path_state" = file ]; then
+  reg() { grep -m1 "^$1=" -- "$R/$VERSION_REL" 2>/dev/null | cut -d= -f2-; }
+  registered="--adapters $(reg adapters)"
+  r_stack="$(reg stack)"; [ -n "$r_stack" ] && [ "$r_stack" != none ] && registered="$registered --stack $r_stack"
+  [ "$(reg api)" = no ] && registered="$registered --no-api"
+  current="--adapters $(IFS=,; echo "${adapters[*]}")"
+  [ -n "$stack" ] && current="$current --stack $stack"
+  [ "$api" = 0 ] && current="$current --no-api"
+  [ "$registered" = "$current" ] || warnings+=("opciones distintas a las registradas en $VERSION_REL: la instalación usó «$registered»; para actualizar, usa las mismas o ./install.sh --diff")
+fi
 for item in "${omitted[@]}"; do
   if [ "$item" = "$VERSION_REL" ]; then
     warnings+=("el blueprint ya está instalado (versión $version, desde $install_date)")
@@ -721,6 +750,7 @@ done
 echo
 section "Creados" "${created[@]}"
 section "Omitidos, idénticos" "${omitted[@]}"
+[ ${#renamed_skip[@]} -gt 0 ] && section "Con otro nombre (no se crea)" "${renamed_skip[@]}"
 section "Pendientes de revisión" "${pending[@]}"
 [ "$update_gitignore" = 1 ] && section "Modificados" "${modified[@]}"
 section "Avisos" "${warnings[@]}"
