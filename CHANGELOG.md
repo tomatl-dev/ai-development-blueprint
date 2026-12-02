@@ -6,6 +6,12 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 
 ## [Sin publicar]
 
+### Agregado
+- `LICENSE` con la licencia MIT, decidida en el PRD (§8). El repo ya es público y, sin este archivo, nadie tenía permiso legal de reusarlo.
+
+### Cambiado
+- `AGENTS.md`, PRD y ROADMAP reflejan que el repo es público en GitHub desde el 2026-12-01; ya no dicen «privado y local, sin remoto».
+
 ## [0.1.0] - 2026-11-27
 
 Primera versión del blueprint (MVP, liberación local sin publicar): instalador no destructivo e idempotente, quality gates comunes con Gitleaks, contenido del core con DoR y DoD por clase, adaptadores según el soporte nativo de `AGENTS.md` y blueprint neutral.

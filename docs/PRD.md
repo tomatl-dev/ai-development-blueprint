@@ -33,7 +33,7 @@ La auditoría mostró un patrón: **funciona lo que vive en el repo y el CI hace
 - No es una CLI, un paquete ni un servicio: son archivos, un instalador en bash y herramientas sin dependencias.
 - No gestiona tareas ni tablero; solo traza spec → PR → CHANGELOG.
 - No actualiza proyectos ya instalados en v0.1.0.
-- No despliega, no crea repositorios remotos y no publica. El repo sigue privado y local por ahora.
+- No despliega ni publica por su cuenta. El repo es público en GitHub desde el 2026-12-01, por decisión del usuario.
 - No impone un esquema de versiones a los proyectos destino.
 
 ## 5. Requisitos
@@ -102,8 +102,8 @@ El criterio de **v1.0.0** es la metodología validada en al menos dos proyectos 
 |---|---|
 | Idioma | Archivos y carpetas en inglés; documentación en español por ahora |
 | Versionado | SemVer para el blueprint; no se impone esquema a los proyectos destino |
-| Licencia | MIT, para cuando se publique |
+| Licencia | MIT, incluida en `LICENSE` |
 | Secretos | Gitleaks desde v0.1.0 |
-| Repositorio | Privado y local; sin remoto ni push |
-| Historial | Se conservan los 4 commits en local. No se publica sin revisión y saneamiento previos |
+| Repositorio | Público en GitHub desde el 2026-12-01 (antes: privado y local) |
+| Historial | El remoto arranca con un solo commit (v0.1.0); el historial local previo no se subió. Antes de hacerlo público se revisó: 0 referencias privadas y Gitleaks APROBADO |
 | Frameworks externos | OpenSpec, Spec Kit y BMAD no se adoptan como dependencias |
