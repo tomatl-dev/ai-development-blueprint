@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 /docs/research/
 .blueprint/bin/
+.env
+.env.*
+!.env.example

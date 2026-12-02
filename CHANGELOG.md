@@ -9,6 +9,7 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 **Cambio en lo que se instala:** las acciones de `quality-gates.yml` y de los CI de los stacks ahora van fijadas por SHA. Los proyectos ya instalados no cambian; para adoptarlo, copia los `uses:` nuevos.
 
 ### Agregado
+- `tools/maturity.py`: autoauditoría de madurez 0-5 de cualquier proyecto, con las 8 categorías de la lista rápida del README. Da 0, 1, 3 o 5 solo con evidencia del repo (nunca 5 sin un workflow que lo haga cumplir), deja en «Revisar a mano» lo que no se ve desde el repo, y saca Markdown o JSON para comparar antes y después de instalar la metodología. Solo lee.
 - Hooks de Claude Code en `adapters/claude/` (spec 0004): `protect-env.py` hace cumplir la regla de no leer `.env` y `.env.*` (salvo `.env.example`), con `permissions.deny` de respaldo; `lint-on-edit.py` corre el linter de `.blueprint/lint-on-edit` sobre cada archivo editado y le muestra los errores al agente en el momento. Los stacks traen un `lint-on-edit` de ejemplo. Hasta ahora la regla de `.env` dependía de que el agente la obedeciera.
 - `.github/dependabot.yml`: Dependabot abre cada semana, hacia `develop`, un PR que actualiza los SHA de las acciones de GitHub, para que fijarlas por SHA no deje al repo sin parches. `quality-gates/README.md` explica cómo usarlo en un proyecto.
 - CI del propio repo en GitHub Actions (`.github/workflows/ci.yml`, spec 0003): el job `check` corre `./check.sh` en modo estricto con Python 3.10 y 3.x, con Gitleaks y actionlint de versión fija y SHA-256 verificado; el job `changelog` aplica a este repo el gate de CHANGELOG que el blueprint distribuye. Hasta ahora todo se validaba solo en local.
@@ -21,6 +22,7 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 - `AGENTS.md`, PRD y ROADMAP reflejan que el repo es público en GitHub desde el 2026-12-01; ya no dicen «privado y local, sin remoto».
 
 ### Corregido
+- El `.gitignore` del blueprint no excluía `.env`: lo detectó `tools/maturity.py` al auditar el propio repo.
 - `tests/test_check_sh.py` ya no hereda `CHECK_STRICT` del entorno: en CI habría fallado.
 
 ## [0.1.0] - 2026-11-27

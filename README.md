@@ -44,6 +44,7 @@ tools/                          gates sin dependencias, con tests; se instalan e
   check-secrets.sh              secretos con Gitleaks (--redact); get-gitleaks.sh lo obtiene fijado (gitleaks.env)
   check-changelog.sh            código cambiado sin entrada en CHANGELOG → FALLÓ
   check-contract.sh             contrato del commit base contra el actual (contract_diff.py, solo biblioteca estándar)
+  maturity.py                   autoauditoría de madurez 0-5 de cualquier proyecto (no se instala; se corre desde el blueprint)
   gate-lib.sh                   estados y códigos comunes: APROBADO, NO APLICA, OMITIDO, FALLÓ, NO EJECUTADO
   tests/                        python3 -m unittest discover -s tools/tests
 quality-gates/                  catálogo de gates (README) y workflow común github/quality-gates.yml
@@ -94,7 +95,14 @@ Por fases; cada una deja el proyecto mejor aunque no sigas con la siguiente.
 
 ## Madurez: lista rápida
 
-Úsala para auditar un proyecto (0 = no existe, 5 = existe, se usa y el CI lo hace cumplir).
+Úsala para auditar un proyecto (0 = no existe, 5 = existe, se usa y el CI lo hace cumplir). `tools/maturity.py` la llena con evidencia del repo, tenga o no el blueprint instalado:
+
+```bash
+python3 tools/maturity.py ~/repo/mi-proyecto          # tabla en Markdown
+python3 tools/maturity.py --json ~/repo/mi-proyecto   # para guardar y comparar antes y después
+```
+
+Solo da 0, 1, 3 o 5, siempre con evidencia, y nunca 5 sin un workflow que lo haga cumplir. El 2 y el 4, y lo que no se ve desde el repo (rama protegida, configuración del asistente, vulnerabilidades actuales), quedan en «Revisar a mano». Solo lee: no cambia nada del proyecto.
 
 - [ ] `AGENTS.md` como fuente única, sin contradicciones con otros archivos de instrucciones ni con la configuración global del asistente
 - [ ] ADR para decisiones difíciles de revertir
