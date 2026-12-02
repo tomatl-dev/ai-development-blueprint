@@ -6,6 +6,9 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 
 ## [Sin publicar]
 
+### Cambiado
+- `actions/checkout` pasa de v4.4.0 a **v7.0.1** y `actions/setup-python` de v5.6.0 a **v7.1.0** (propuesta de Dependabot), en el CI del repo, en `quality-gates.yml` y en los CI de los stacks. Quita el aviso de Node.js 20 obsoleto. Los proyectos ya instalados no cambian; para adoptarlo, copia los `uses:` nuevos.
+
 ## [0.2.0] - 2026-12-01
 
 Repo público con licencia MIT y CI propio en GitHub Actions; guardas del agente (hooks de Claude Code), autoauditoría de madurez, revisión de términos privados y Gitleaks en macOS y Linux arm64.
