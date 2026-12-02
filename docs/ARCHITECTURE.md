@@ -161,7 +161,7 @@ El ciclo está definido en el [ADR 0001](adr/0001-adopt-own-methodology.md), jun
 |---|---|---|---|
 | **Distribuible** | Lo que se instala en otros proyectos | `core/`, `adapters/`, `tools/`, `quality-gates/`, `stacks/`, `install.sh` | Sí, sin nombres, rutas, correos ni datos de proyectos reales |
 | **Del proyecto blueprint** | Cómo se construye el blueprint | `README.md`, `AGENTS.md`, `CHANGELOG.md`, `check.sh`, `docs/` | Sí; cita «la auditoría de origen» sin nombrarla |
-| **Privado** | Auditorías, pilotos, nombres de clientes, lista de términos privados | `docs/research/` y archivos fuera del repo | **No** (`.gitignore` excluye `/docs/research/`) |
+| **Privado** | Auditorías, pilotos, nombres de clientes, lista de términos privados | `docs/research/` y archivos fuera del repo (la lista, en `~/.config/blueprint/private-terms.txt`; la revisa `tools/check-private-terms.py`) | **No** (`.gitignore` excluye `/docs/research/`) |
 
 - La configuración global del asistente (`~/.claude/`, su memoria, las skills de otros clientes) nunca entra al blueprint.
 - Los tests crean sus commits con una identidad ficticia (`Test <test@example.invalid>`), nunca con la del usuario.

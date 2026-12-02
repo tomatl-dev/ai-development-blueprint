@@ -56,6 +56,7 @@ Si dudas entre dos clases, elige la mayor.
 ./check.sh                                         # todas las validaciones; 0 solo si todos los obligatorios pasan
 CHECK_STRICT=1 ./check.sh                          # como en CI: shellcheck y actionlint también obligatorios
 tools/get-gitleaks.sh                              # una vez: Gitleaks fijado en .blueprint/bin/ (lo exige el control de secretos)
+python3 tools/check-private-terms.py               # términos privados (lista en ~/.config/blueprint/private-terms.txt)
 python3 -m unittest discover -s tools/tests        # tests de las herramientas
 python3 -m unittest discover -s tests              # tests del propio repo (check.sh)
 ```

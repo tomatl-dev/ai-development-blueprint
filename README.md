@@ -45,6 +45,7 @@ tools/                          gates sin dependencias, con tests; se instalan e
   check-changelog.sh            código cambiado sin entrada en CHANGELOG → FALLÓ
   check-contract.sh             contrato del commit base contra el actual (contract_diff.py, solo biblioteca estándar)
   maturity.py                   autoauditoría de madurez 0-5 de cualquier proyecto (no se instala; se corre desde el blueprint)
+  check-private-terms.py        términos privados con una lista fuera del repo; nunca imprime el término (no se instala)
   gate-lib.sh                   estados y códigos comunes: APROBADO, NO APLICA, OMITIDO, FALLÓ, NO EJECUTADO
   tests/                        python3 -m unittest discover -s tools/tests
 quality-gates/                  catálogo de gates (README) y workflow común github/quality-gates.yml
@@ -112,6 +113,29 @@ Solo da 0, 1, 3 o 5, siempre con evidencia, y nunca 5 sin un workflow que lo hag
 - [ ] CI: lint, tests, CHANGELOG, contrato, dependencias; rama de producción protegida
 - [ ] Seguridad: secretos fuera del repo, de la URL del remoto de git y del build del front; validación al arrancar; dependencias sin vulnerabilidades conocidas
 - [ ] Bitácora de sesiones y «No repetir» al día
+
+## Términos privados
+
+Antes de publicar un repo, o en cada commit, revisa que no lleve nombres de clientes, proyectos o personas. La lista vive **fuera del repo**, en `~/.config/blueprint/private-terms.txt` (o en `BLUEPRINT_PRIVATE_TERMS`, o con `--terms`): un término por línea, y las líneas con `#` se ignoran.
+
+```bash
+python3 ~/repo/ai-development-blueprint/tools/check-private-terms.py            # archivos versionados
+python3 ~/repo/ai-development-blueprint/tools/check-private-terms.py --staged   # lo preparado para el commit
+```
+
+Si encuentra uno, sale FALLÓ con el archivo, la línea y el **número** del término en la lista, nunca el término. Sin lista, sale NO EJECUTADO. Como gancho opcional de [pre-commit](https://pre-commit.com/):
+
+```yaml
+- repo: local
+  hooks:
+    - id: private-terms
+      name: términos privados
+      entry: python3 /ruta/al/blueprint/tools/check-private-terms.py --staged
+      language: system
+      pass_filenames: false
+```
+
+En el propio blueprint, `./check.sh` lo corre: es obligatorio si hay lista y queda NO EJECUTADO (opcional) si no, como en el CI público.
 
 ## Compatibilidad con agentes
 

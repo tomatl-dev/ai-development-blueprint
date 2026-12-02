@@ -75,6 +75,22 @@ else
   esac
 fi
 
+# 3b. Términos privados: obligatorio si hay lista (fuera del repo); sin lista, NO EJECUTADO opcional,
+# porque la lista privada no existe en el CI público.
+terms_tool="tools/check-private-terms.py"
+if [ ! -f "$terms_tool" ]; then
+  record "NO EJECUTADO" opcional "términos privados" "No existe $terms_tool"
+elif ! command -v "$python" >/dev/null 2>&1; then
+  record "NO EJECUTADO" opcional "términos privados" "No se encontró el intérprete: $python"
+else
+  out="$("$python" "$terms_tool" 2>&1)"
+  case $? in
+    0) record APROBADO obligatorio "términos privados" ;;
+    3) record "NO EJECUTADO" opcional "términos privados" ;;
+    *) record "FALLÓ" obligatorio "términos privados" "$(tail -n 20 <<<"$out")" ;;
+  esac
+fi
+
 # 4. shellcheck, severidad warning o mayor (opcional; obligatorio con CHECK_STRICT=1)
 if ! command -v "$shellcheck" >/dev/null 2>&1; then
   record "NO EJECUTADO" "$linters" shellcheck
