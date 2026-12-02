@@ -219,6 +219,7 @@ El blueprint **se aplica a sí mismo** la metodología que distribuye, así que 
 
 - Para proponer un cambio o reportar un error: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 - Para reportar una vulnerabilidad sin hacerla pública: [`SECURITY.md`](SECURITY.md).
+- Cómo convivimos en issues y PRs: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
 ## Configuración del asistente
 
