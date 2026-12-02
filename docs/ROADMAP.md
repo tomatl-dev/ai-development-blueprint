@@ -32,16 +32,18 @@ Cada versión termina con evidencia verificable. Ningún módulo nuevo entra sin
 - ~~Dependabot para mantener al día los SHA de las acciones~~: `.github/dependabot.yml`, semanal hacia `develop`.
 - ~~**Gitleaks en otras plataformas**~~: checksums de Linux arm64, macOS arm64 y macOS x86-64 en `gitleaks.env`, validados en runners reales del CI (salvo macOS x86-64, sin runner).
 
-## v0.3.0: métricas y reaplicación
+## v0.3.0: actualizar proyectos instalados
 
-- ~~`install.sh --diff`~~: [spec 0005](specs/0005-install-diff.md), con la tabla de nombres anteriores `install-aliases.tsv`. Sale de actualizar un proyecto real.
-- `install.sh --update`: aplicar los «Actualizables» con respaldo, cuando `--diff` se haya usado en un proyecto.
+**Publicada el 2026-12-02.**
 
-- **Pendiente de v0.2.0:** validación real de Codex, Cursor y Copilot en un proyecto instalado, y los hooks en el propio repo del blueprint.
-- `actions/checkout` v5: GitHub ya avisa que la v4 usa Node.js 20, obsoleto (Dependabot debería proponerlo).
+- ~~`install.sh --diff`~~: [spec 0005](specs/0005-install-diff.md), con la tabla de nombres anteriores `install-aliases.tsv`. Sale de actualizar un proyecto real, que también dejó: el instalador normal sin duplicados, las skills adaptadas a los nombres de cada proyecto y `maturity.py` con la estructura en español.
+- ~~`actions/checkout` al día~~: v7.0.1 desde v0.2.1.
 
+## v0.4.0: métricas y `--update`
+
+- `install.sh --update`: aplicar los «Actualizables» con respaldo, cuando `--diff` se haya usado en más proyectos.
 - Métricas leídas de la API de GitHub: % de PRs con spec, CI en verde a la primera y tiempo PR → `main`.
-- `install.sh --diff`: compara un proyecto instalado con la versión actual según `.blueprint/version`, sin aplicar cambios.
+- **Pendiente de v0.2.0:** validación real de Codex, Cursor y Copilot en un proyecto instalado, y los hooks en el propio repo del blueprint.
 - Evaluar el formato de *delta* de OpenSpec solo si las specs crecen.
 
 ## v1.0.0: validado
