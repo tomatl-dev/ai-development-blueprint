@@ -24,7 +24,7 @@ Cada versión termina con evidencia verificable. Ningún módulo nuevo entra sin
 - ~~Hooks por adaptador, empezando por Claude Code~~: [spec 0004](specs/0004-claude-hooks.md), `.env` protegido y lint al editar, con su equivalente para las IAs sin hooks.
 - Instalar los hooks también en el propio repo del blueprint (hoy bloquearían las búsquedas de `.env` de sus pruebas y herramientas).
 - ~~Lista de madurez con la escala 0-5~~: `tools/maturity.py`, con las 8 categorías de la lista rápida del README. Las 18 categorías de la auditoría de origen son privadas y no se copian; si alguna hace falta, se agrega con su propia redacción.
-- Revisión de términos privados como herramienta: lista local fuera del repo, con gancho de pre-commit opcional.
+- ~~Revisión de términos privados como herramienta~~: `tools/check-private-terms.py`, con la lista fuera del repo, gancho de pre-commit opcional y control en `check.sh`. Instalarla en los proyectos queda para cuando haya un caso real.
 - Validación real de Codex, Cursor y Copilot en un proyecto instalado.
 - ~~**Acciones de GitHub fijadas por SHA**~~ en `quality-gates.yml` y en los CI de los stacks. Hecho en la [spec 0003](specs/0003-repo-ci.md), junto con el CI del propio repo (workflow validado en GitHub y actionlint obligatorio en CI).
 - ~~Dependabot para mantener al día los SHA de las acciones~~: `.github/dependabot.yml`, semanal hacia `develop`.
