@@ -22,7 +22,7 @@ from pathlib import Path
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", ".blueprint", "__pycache__", "dist", "build", ".tox"}
 TEMPLATE = re.compile(r"(^|[-_])(template|plantilla)([-_.]|$)|^0000-|^readme\.md$", re.I)
-ADOPTION = re.compile(r"^0001-adopt-this-methodology", re.I)
+ADOPTION = re.compile(r"^\d{4}-(adopt-this-methodology|adoptar-)", re.I)
 TEST_FILE = re.compile(r"(^test_.*\.py$|_test\.(py|go)$|\.(test|spec)\.[cm]?[jt]sx?$)")
 CONTRACT_FILE = re.compile(r"(openapi|swagger|asyncapi).*\.(json|ya?ml)$|\.graphql$|schema\.json$", re.I)
 GATES = {
@@ -93,11 +93,17 @@ def check_agents(root: Path, ci: str):
     return 3, ["AGENTS.md lleno.", "El CI no puede hacer cumplir esta categoría: el máximo automático es 3."]
 
 
-def check_docs(folder_rel: str, label: str, skip_adoption: bool = False):
+def first_folder(root: Path, names: tuple) -> str | None:
+    """Primera carpeta que existe; las instalaciones anteriores usaban nombres en español."""
+    return next((name for name in names if (root / name).is_dir()), None)
+
+
+def check_docs(folder_names: tuple, label: str, skip_adoption: bool = False):
     def check(root: Path, ci: str):
+        folder_rel = first_folder(root, folder_names)
+        if folder_rel is None:
+            return 0, [f"No existe {folder_names[0]}/."]
         folder = root / folder_rel
-        if not folder.is_dir():
-            return 0, [f"No existe {folder_rel}/."]
         own = own_docs(folder, skip_adoption)
         if not own:
             return 1, [f"{folder_rel}/ solo tiene plantillas."]
@@ -108,11 +114,11 @@ def check_docs(folder_rel: str, label: str, skip_adoption: bool = False):
 
 
 def check_contract(root: Path, ci: str):
-    folder = root / "docs/contract"
+    folder_rel = first_folder(root, ("docs/contract", "docs/contrato"))
     found = sorted(p.relative_to(root).as_posix() for p in files(root) if CONTRACT_FILE.search(p.name))
     if not found:
-        if folder.is_dir():
-            return 1, ["docs/contract/ existe, pero no hay un contrato (OpenAPI, GraphQL o JSON Schema)."]
+        if folder_rel:
+            return 1, [f"{folder_rel}/ existe, pero no hay un contrato (OpenAPI, GraphQL o JSON Schema)."]
         return 0, ["No se encontró un contrato de API. Si el proyecto no tiene API propia, la categoría no aplica."]
     if GATES["contrato"].search(ci):
         return 5, [f"Contrato: {found[0]}.", "Un workflow revisa el contrato."]
@@ -163,13 +169,13 @@ def check_security(root: Path, ci: str):
 
 CHECKS = {
     "agents": check_agents,
-    "adr": check_docs("docs/adr", "ADR", skip_adoption=True),
-    "specs": check_docs("docs/specs", "specs"),
+    "adr": check_docs(("docs/adr",), "ADR", skip_adoption=True),
+    "specs": check_docs(("docs/specs",), "specs"),
     "contract": check_contract,
     "tests": check_tests,
     "ci": check_ci,
     "security": check_security,
-    "sessions": check_docs("docs/sessions", "entradas"),
+    "sessions": check_docs(("docs/sessions", "docs/sesiones"), "entradas"),
 }
 
 
