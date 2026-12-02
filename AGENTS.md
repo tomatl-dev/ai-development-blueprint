@@ -8,7 +8,8 @@ Un framework de desarrollo asistido por IA, reutilizable e independiente del sta
 
 - Idioma: documentación y respuestas en español. Nombres de archivos y carpetas en inglés.
 - Versionado: SemVer (`CHANGELOG.md`).
-- Repo **privado y local**: sin remoto, sin push, sin publicar.
+- Repo **público** en GitHub desde el 2026-12-01. Push, tags y releases, solo cuando el usuario lo pida.
+- Licencia: MIT (`LICENSE`).
 
 ## Dónde está cada cosa
 
