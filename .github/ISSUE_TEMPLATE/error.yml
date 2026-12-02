@@ -1,0 +1,47 @@
+name: Reportar un error
+description: Algo del blueprint no funciona como dice la documentación.
+labels: [error]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¿Es una vulnerabilidad? No la reportes aquí: sigue [SECURITY.md](https://github.com/tomatl-dev/ai-development-blueprint/blob/main/SECURITY.md).
+        Nunca pegues secretos reales, ni siquiera revocados.
+  - type: input
+    id: version
+    attributes:
+      label: Versión
+      description: Contenido de `VERSION` o de `.blueprint/version` en tu proyecto.
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Componente
+      options:
+        - install.sh
+        - Gate de secretos (Gitleaks)
+        - Gate de CHANGELOG
+        - Gate de contrato
+        - Hooks de Claude Code
+        - tools/maturity.py
+        - tools/check-private-terms.py
+        - Plantillas del core
+        - Otro
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Cómo reproducirlo
+      description: Comandos exactos y sistema operativo.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Qué esperabas y qué pasó
+      description: Pega la salida, incluida la línea «Resultado:».
+    validations:
+      required: true
