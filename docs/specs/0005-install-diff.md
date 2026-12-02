@@ -108,3 +108,12 @@ Pruebas en `tests/test_install.py` con destinos temporales: una instalación de 
 - **`CHECK_STRICT=1 ./check.sh`:** APROBADO (`tools/tests` 76 y `tests` 164, ShellCheck, actionlint).
 - **Caso real simulado:** una instalación con `docs/sesiones/`, `docs/arquitectura.md`, `docs/contrato/` y `0000-plantilla.md`, más una herramienta vieja y un `AGENTS.md` editado: «Nuevos (0)», 5 «Con otro nombre», 1 «Actualizable» con su `cp` y su diff, y solo `AGENTS.md` en «Del proyecto». Código 1.
 - **Sin validar:** `--diff` sobre el proyecto real; se corre ahí después del merge.
+
+## 11. Ajustes tras el primer uso real (2026-12-02)
+
+`--diff` sobre el proyecto real: madurez 4,0, 13 archivos «Con otro nombre» y ningún duplicado. Salieron dos falsos avisos:
+
+- **Ejemplos del stack borrados.** Los 7 archivos de `.blueprint/stack/` salían «Nuevos», pero el README pide revisarlos y borrarlos. Si la carpeta no existe, ahora se anotan en una línea y no cuentan para el código de salida.
+- **Ruta del contrato del proyecto.** El workflow salía «Actualizable» solo porque el proyecto apunta el gate a `docs/contrato/openapi.json`; aplicar el diff habría roto el gate. Como con `CODE_PATHS`, se conserva la línea del proyecto.
+
+Pruebas `test_ejemplos_del_stack_borrados_no_son_nuevos` y `test_workflow_conserva_la_ruta_del_contrato`, vistas en rojo antes del cambio. Con la estructura del proyecto real simulada, solo quedan como «Nuevos» las skills y el PRD, que el proyecto no tiene.

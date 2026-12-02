@@ -141,7 +141,7 @@ Toma las opciones (`--stack`, `--adapters`, `--no-api`) de `.blueprint/version` 
 | **Actualizable** | Archivo del blueprint que cambió: herramientas, hooks, skills, el workflow de gates, `.blueprint/version` | El reporte trae el diff y el `cp` exacto |
 | **Del proyecto** | Documento que tu equipo llenó (`AGENTS.md`, `CHANGELOG.md`…) | Nada: es normal que difiera |
 
-Sale con `0` si todo está al día y con `1` si hay algo nuevo o actualizable, así que sirve en CI para enterarte de que hay una versión nueva. Los nombres anteriores están en `install-aliases.tsv`.
+Lo que el proyecto personalizó a propósito no cuenta como diferencia: el `CODE_PATHS` y la ruta del contrato del workflow, y los ejemplos de `.blueprint/stack/` ya borrados. Sale con `0` si todo está al día y con `1` si hay algo nuevo o actualizable, así que sirve en CI para enterarte de que hay una versión nueva. Los nombres anteriores están en `install-aliases.tsv`.
 
 ## Plan de adopción
 
