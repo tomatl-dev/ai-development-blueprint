@@ -21,7 +21,8 @@ Cada versión termina con evidencia verificable. Ningún módulo nuevo entra sin
 
 ## v0.2.0: guardas del agente y autoauditoría
 
-- Hooks por adaptador, empezando por Claude Code: bloquear la lectura de `.env` y correr el lint al editar. Cada hook tiene un equivalente documentado para las IAs que no tienen hooks.
+- ~~Hooks por adaptador, empezando por Claude Code~~: [spec 0004](specs/0004-claude-hooks.md), `.env` protegido y lint al editar, con su equivalente para las IAs sin hooks.
+- Instalar los hooks también en el propio repo del blueprint (hoy bloquearían las búsquedas de `.env` de sus pruebas y herramientas).
 - Lista de madurez con la escala 0-5 y las 18 categorías de la auditoría.
 - Revisión de términos privados como herramienta: lista local fuera del repo, con gancho de pre-commit opcional.
 - Validación real de Codex, Cursor y Copilot en un proyecto instalado.

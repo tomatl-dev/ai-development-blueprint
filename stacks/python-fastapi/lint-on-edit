@@ -1,0 +1,3 @@
+# Hook lint-on-edit de Claude Code (spec 0004). Copia este archivo a .blueprint/lint-on-edit.
+# Una regla por línea: <patrón> <comando con {file}>. Corre sin shell, en la raíz del proyecto.
+*.py ruff check {file}
