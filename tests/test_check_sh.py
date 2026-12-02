@@ -34,6 +34,8 @@ class CheckSh(unittest.TestCase):
         # Gate de secretos falso (T4): el real necesita Gitleaks y un repo git.
         (self.root / "tools/check-secrets.sh").write_text(SECRETS_OK)
         self.env = {**os.environ, "SHELLCHECK": "/nonexistent/shellcheck", "ACTIONLINT": "/nonexistent/actionlint"}
+        # El CI corre con CHECK_STRICT=1 (spec 0003); estas pruebas describen el modo normal.
+        self.env.pop("CHECK_STRICT", None)
 
     def tearDown(self):
         self._tmp.cleanup()

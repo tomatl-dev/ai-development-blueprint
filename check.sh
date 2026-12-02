@@ -8,7 +8,15 @@
 #
 # Variables: PYTHON (por defecto python3), SHELLCHECK (por defecto shellcheck),
 # ACTIONLINT (por defecto actionlint) y GITLEAKS (ver tools/check-secrets.sh).
+# CHECK_STRICT=1 (modo estricto, el que usa el CI): shellcheck y actionlint pasan a ser
+# obligatorios. Vacía o 0: opcionales. Otro valor: uso incorrecto (código 2), sin correr nada.
 set -uo pipefail
+
+case "${CHECK_STRICT:-}" in
+  1) linters=obligatorio ;;
+  ""|0) linters=opcional ;;
+  *) echo "check.sh: CHECK_STRICT debe ser 1, 0 o vacía" >&2; exit 2 ;;
+esac
 
 root="$(cd "$(dirname "$0")" && pwd)"
 cd "$root" || exit 1
@@ -67,26 +75,27 @@ else
   esac
 fi
 
-# 4. shellcheck (opcional)
+# 4. shellcheck, severidad warning o mayor (opcional; obligatorio con CHECK_STRICT=1)
 if ! command -v "$shellcheck" >/dev/null 2>&1; then
-  record "NO EJECUTADO" opcional shellcheck
-elif out="$("$shellcheck" "${scripts[@]}" 2>&1)"; then
-  record APROBADO opcional shellcheck
+  record "NO EJECUTADO" "$linters" shellcheck
+elif out="$("$shellcheck" -S warning "${scripts[@]}" 2>&1)"; then
+  record APROBADO "$linters" shellcheck
 else
-  record "FALLÓ" opcional shellcheck "$(head -n 40 <<<"$out")"
+  record "FALLÓ" "$linters" shellcheck "$(head -n 40 <<<"$out")"
 fi
 
-# 5. actionlint (opcional): workflows del módulo quality-gates y de los stacks
+# 5. actionlint (opcional; obligatorio con CHECK_STRICT=1): workflows del propio repo,
+# del módulo quality-gates y de los stacks
 workflows=()
-for w in quality-gates/github/*.yml stacks/*/.github/workflows/*.yml; do [ -f "$w" ] && workflows+=("$w"); done
+for w in .github/workflows/*.yml quality-gates/github/*.yml stacks/*/.github/workflows/*.yml; do [ -f "$w" ] && workflows+=("$w"); done
 if ! command -v "$actionlint" >/dev/null 2>&1; then
-  record "NO EJECUTADO" opcional actionlint
+  record "NO EJECUTADO" "$linters" actionlint
 elif [ ${#workflows[@]} -eq 0 ]; then
-  record "NO EJECUTADO" opcional actionlint "No hay workflows que revisar"
+  record "NO EJECUTADO" "$linters" actionlint "No hay workflows que revisar"
 elif out="$("$actionlint" "${workflows[@]}" 2>&1)"; then
-  record APROBADO opcional "actionlint (${#workflows[@]} workflows)"
+  record APROBADO "$linters" "actionlint (${#workflows[@]} workflows)"
 else
-  record "FALLÓ" opcional actionlint "$(head -n 40 <<<"$out")"
+  record "FALLÓ" "$linters" actionlint "$(head -n 40 <<<"$out")"
 fi
 
 printf '%-13s %-12s %s\n' ESTADO TIPO CONTROL
