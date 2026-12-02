@@ -4,6 +4,7 @@ Archivos listos para copiar a un front con Vite (probados en un proyecto real).
 
 | Archivo | Qué hace |
 |---|---|
+| `lint-on-edit` | Reglas del hook lint-on-edit de Claude Code (spec 0004). Cópialo a `.blueprint/lint-on-edit`. |
 | `.github/workflows/ci.yml` | Jobs `build` (npm audit, lint, Vitest, build) y `e2e` (Playwright, sube el reporte si falla). |
 | `vitest.config.snippet.js` | Bloque `test` para `vite.config.js`. |
 | `playwright.config.js` | Celular y computadora; levanta Vite con `VITE_API_URL` apuntando a una API falsa. |

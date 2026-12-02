@@ -59,7 +59,7 @@ install.sh compone todos; nadie depende de install.sh
 
 | Proveedor | Lee | Soporte | Qué instala el blueprint | Validación |
 |---|---|---|---|---|
-| **Claude Code** | `CLAUDE.md` (importa `@AGENTS.md`), `.claude/skills/` | Adaptador | `adapters/claude/` | `CLAUDE.md` → `AGENTS.md`: **validado** en el proyecto de origen. Skills: **sin validar** que carguen |
+| **Claude Code** | `CLAUDE.md` (importa `@AGENTS.md`), `.claude/skills/`, `.claude/settings.json` (hooks) | Adaptador | `adapters/claude/` | `CLAUDE.md` → `AGENTS.md`: **validado** en el proyecto de origen. Skills: **sin validar** que carguen. Hooks: **probados** con la entrada documentada, **sin validar** en una sesión real |
 | **Codex** | `AGENTS.md` | Nativo | **Nada** (no hay adaptador redundante) | **Sin validar** en un proyecto con el blueprint |
 | **Cursor** | `AGENTS.md` en la raíz y en subcarpetas ([documentación oficial](https://cursor.com/docs/context/rules)) | Nativo | **Nada** desde T5 (se quitó `adapters/cursor/`) | **Sin validar** en un proyecto con el blueprint |
 | **GitHub Copilot** | `.github/copilot-instructions.md` en todas sus superficies; `AGENTS.md` solo en el agente en la nube, el chat de VS Code y la CLI ([matriz oficial](https://docs.github.com/en/copilot/reference/custom-instructions-support)) | Adaptador (nativo parcial) | `adapters/copilot/` | **Sin validar** |
@@ -68,6 +68,15 @@ install.sh compone todos; nadie depende de install.sh
 - *Nativo* según la documentación no es *validado*: falta usarlo en un proyecto con el blueprint (ROADMAP v0.2.0).
 - Las skills de Claude son atajos: cada una remite a un README de `docs/`, así que un agente sin skills sigue las mismas reglas.
 - La tabla vive en el `README.md` del blueprint y se actualiza en cuanto cambia una validación.
+
+### Guardas del agente (spec 0004)
+
+Claude Code las hace cumplir con hooks que instala `adapters/claude/`; los demás agentes tienen un equivalente.
+
+| Guarda | Claude Code | Otros agentes |
+|---|---|---|
+| No leer `.env` | `.claude/hooks/protect-env.py` (PreToolUse) bloquea leer, editar, buscar o usar en Bash `.env` y `.env.*`, salvo `.env.example`. `permissions.deny` niega `.env` exacto por si el hook no puede correr | La regla de `AGENTS.md`, el `.gitignore`, Gitleaks en CI y las exclusiones de contenido de cada herramienta (por ejemplo, `.cursorignore` o la exclusión de contenido de Copilot) |
+| Lint al editar | `.claude/hooks/lint-on-edit.py` (PostToolUse) corre la regla de `.blueprint/lint-on-edit` sobre el archivo editado y le muestra los errores al agente. Sin ese archivo no hace nada; cada stack trae un ejemplo | El linter en pre-commit y en CI; `.blueprint/lint-on-edit` sirve de lista de comandos |
 
 ## 4. Proyecto instalado
 

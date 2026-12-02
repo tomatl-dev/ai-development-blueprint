@@ -1,0 +1,6 @@
+# Hook lint-on-edit de Claude Code (spec 0004). Copia este archivo a .blueprint/lint-on-edit.
+# Una regla por línea: <patrón> <comando con {file}>. Corre sin shell, en la raíz del proyecto.
+*.js npx --no-install eslint {file}
+*.jsx npx --no-install eslint {file}
+*.ts npx --no-install eslint {file}
+*.tsx npx --no-install eslint {file}

@@ -37,7 +37,8 @@ core/                           → se copia a la raíz del proyecto (no nombra 
     operations/corrections.md   cambios hechos a mano en producción
     integrations/_template.md
 adapters/                       → uno por proveedor que lo necesita; solo apuntan a AGENTS.md
-  claude/                       CLAUDE.md (importa AGENTS.md), .claude/skills/: new-spec, new-adr, close-session
+  claude/                       CLAUDE.md (importa AGENTS.md), .claude/skills/: new-spec, new-adr, close-session;
+                                .claude/settings.json y hooks/: protect-env.py, lint-on-edit.py
   copilot/                      .github/copilot-instructions.md
 tools/                          gates sin dependencias, con tests; se instalan en .blueprint/tools/
   check-secrets.sh              secretos con Gitleaks (--redact); get-gitleaks.sh lo obtiene fijado (gitleaks.env)
@@ -112,12 +113,22 @@ Copia de [ARCHITECTURE §3](docs/ARCHITECTURE.md#3-compatibilidad-con-agentes); 
 
 | Proveedor | Lee | Soporte | Qué instala el blueprint | Validación |
 |---|---|---|---|---|
-| **Claude Code** | `CLAUDE.md` (importa `@AGENTS.md`), `.claude/skills/` | Adaptador | `adapters/claude/` | `CLAUDE.md` → `AGENTS.md`: **validado** en el proyecto de origen. Skills: **sin validar** que carguen |
+| **Claude Code** | `CLAUDE.md` (importa `@AGENTS.md`), `.claude/skills/`, `.claude/settings.json` (hooks) | Adaptador | `adapters/claude/` | `CLAUDE.md` → `AGENTS.md`: **validado** en el proyecto de origen. Skills: **sin validar** que carguen. Hooks: **probados** con la entrada documentada, **sin validar** en una sesión real |
 | **Codex** | `AGENTS.md` | Nativo | **Nada** (no hay adaptador redundante) | **Sin validar** en un proyecto con el blueprint |
 | **Cursor** | `AGENTS.md` en la raíz y en subcarpetas ([documentación oficial](https://cursor.com/docs/context/rules)) | Nativo | **Nada** desde T5 (se quitó `adapters/cursor/`) | **Sin validar** en un proyecto con el blueprint |
 | **GitHub Copilot** | `.github/copilot-instructions.md` en todas sus superficies; `AGENTS.md` solo en el agente en la nube, el chat de VS Code y la CLI ([matriz oficial](https://docs.github.com/en/copilot/reference/custom-instructions-support)) | Adaptador (nativo parcial) | `adapters/copilot/` | **Sin validar** |
 
 Las skills son atajos: todo lo que hacen está escrito en los README de `docs/`, así que un asistente sin skills sigue las mismas reglas.
+
+**Guardas del agente (spec 0004).**
+
+Claude Code las hace cumplir con hooks que instala `adapters/claude/`; los demás agentes tienen un equivalente.
+
+| Guarda | Claude Code | Otros agentes |
+|---|---|---|
+| No leer `.env` | `.claude/hooks/protect-env.py` (PreToolUse) bloquea leer, editar, buscar o usar en Bash `.env` y `.env.*`, salvo `.env.example`. `permissions.deny` niega `.env` exacto por si el hook no puede correr | La regla de `AGENTS.md`, el `.gitignore`, Gitleaks en CI y las exclusiones de contenido de cada herramienta (por ejemplo, `.cursorignore` o la exclusión de contenido de Copilot) |
+| Lint al editar | `.claude/hooks/lint-on-edit.py` (PostToolUse) corre la regla de `.blueprint/lint-on-edit` sobre el archivo editado y le muestra los errores al agente. Sin ese archivo no hace nada; cada stack trae un ejemplo | El linter en pre-commit y en CI; `.blueprint/lint-on-edit` sirve de lista de comandos |
+
 
 ## Configuración del asistente
 

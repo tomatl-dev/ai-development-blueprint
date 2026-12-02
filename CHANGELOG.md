@@ -9,6 +9,7 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 **Cambio en lo que se instala:** las acciones de `quality-gates.yml` y de los CI de los stacks ahora van fijadas por SHA. Los proyectos ya instalados no cambian; para adoptarlo, copia los `uses:` nuevos.
 
 ### Agregado
+- Hooks de Claude Code en `adapters/claude/` (spec 0004): `protect-env.py` hace cumplir la regla de no leer `.env` y `.env.*` (salvo `.env.example`), con `permissions.deny` de respaldo; `lint-on-edit.py` corre el linter de `.blueprint/lint-on-edit` sobre cada archivo editado y le muestra los errores al agente en el momento. Los stacks traen un `lint-on-edit` de ejemplo. Hasta ahora la regla de `.env` dependía de que el agente la obedeciera.
 - `.github/dependabot.yml`: Dependabot abre cada semana, hacia `develop`, un PR que actualiza los SHA de las acciones de GitHub, para que fijarlas por SHA no deje al repo sin parches. `quality-gates/README.md` explica cómo usarlo en un proyecto.
 - CI del propio repo en GitHub Actions (`.github/workflows/ci.yml`, spec 0003): el job `check` corre `./check.sh` en modo estricto con Python 3.10 y 3.x, con Gitleaks y actionlint de versión fija y SHA-256 verificado; el job `changelog` aplica a este repo el gate de CHANGELOG que el blueprint distribuye. Hasta ahora todo se validaba solo en local.
 - Modo estricto de `check.sh` (`CHECK_STRICT=1`): ShellCheck y actionlint pasan a obligatorios, así que un NO EJECUTADO falla. Otro valor que no sea vacío, `0` o `1` es uso incorrecto (código 2). Sin la variable, nada cambia.
