@@ -117,3 +117,14 @@ Pruebas en `tests/test_install.py` con destinos temporales: una instalación de 
 - **Ruta del contrato del proyecto.** El workflow salía «Actualizable» solo porque el proyecto apunta el gate a `docs/contrato/openapi.json`; aplicar el diff habría roto el gate. Como con `CODE_PATHS`, se conserva la línea del proyecto.
 
 Pruebas `test_ejemplos_del_stack_borrados_no_son_nuevos` y `test_workflow_conserva_la_ruta_del_contrato`, vistas en rojo antes del cambio. Con la estructura del proyecto real simulada, solo quedan como «Nuevos» las skills y el PRD, que el proyecto no tiene.
+
+## 12. El instalador normal también respeta los nombres anteriores (2026-12-02)
+
+Siguiendo una indicación nuestra, el usuario corrió `install.sh` directo, sin `--diff`, para crear las skills y el PRD, y el instalador creó 13 duplicados en inglés de documentos que el proyecto ya tenía en español; hubo que borrarlos a mano. Además, las skills nombran rutas actuales (`docs/sessions/template.md`, `docs/specs/0000-template.md`…) que en ese proyecto no existen, y al reinstalar sin `--stack` quedó `stack=ninguno` sin aviso.
+
+- **Instalar respeta `install-aliases.tsv`:** lo que existe con un nombre anterior no se crea y sale en «Con otro nombre (no se crea)».
+- **Skills con los nombres del proyecto:** al preparar `.claude/skills/`, cada ruta actual se cambia por el nombre anterior que exista en el destino, en el orden de la tabla (los archivos antes que sus carpetas). Vale igual para `--diff`, así que unas skills instaladas antes de renombrar se proponen ya adaptadas.
+- **Aviso si las opciones difieren** de las de `.blueprint/version`.
+- `install-aliases.tsv` agrega `docs/sessions/template.md` ↔ `docs/sesiones/plantilla.md` y se ordena con los archivos primero.
+
+Pruebas `test_instalar_respeta_los_nombres_anteriores`, `test_skills_usan_los_nombres_del_proyecto` y `test_aviso_si_las_opciones_difieren_de_las_registradas`, vistas en rojo antes del cambio. Con las skills editadas a mano como en el proyecto real, `--diff` solo propone una ruta que la edición manual no había cambiado (`docs/operations/runbook.md`).

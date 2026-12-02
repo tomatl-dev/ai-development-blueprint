@@ -103,6 +103,8 @@ Los nombres de archivos y carpetas instalados van en inglés y el contenido en e
 | Situación | Qué hace | Cómo lo reporta |
 |---|---|---|
 | El archivo no existe | Lo crea | **Creado** |
+| El archivo existe con un nombre anterior de `install-aliases.tsv` (por ejemplo, `docs/sesiones/`) | Nada: no crea el duplicado | **Con otro nombre (no se crea)** |
+| Opciones distintas a las de `.blueprint/version` | Instala con las opciones dadas | **Aviso** con las registradas |
 | El archivo existe y es idéntico a lo que se instalaría | Nada | **Omitido** |
 | El archivo existe con contenido distinto | Nada (conflicto) | **Pendiente de revisión** |
 | Configuración existente incoherente (ver PRD F4) | Nada | **Pendiente de revisión**, con el motivo y sin valores sensibles |
@@ -125,7 +127,7 @@ Solo lee. Arma el mismo plan que una instalación, con las opciones de `.bluepri
 | **Actualizable** | Archivo del blueprint con contenido distinto: `.blueprint/tools/`, `.blueprint/stack/`, `.claude/hooks/`, `.claude/skills/`, `.claude/settings.json` (marcado «revisa»), `.github/workflows/quality-gates.yml` y `.blueprint/version`. Trae el diff y, si el archivo no lleva datos del proyecto, el `cp` exacto |
 | **Del proyecto** | Cualquier otro archivo con contenido distinto: lo llena el equipo y nunca se compara |
 
-El workflow se prepara con el `CODE_PATHS` y la ruta del contrato que ya tiene el destino, así que solo muestra lo que cambió en el blueprint. Si `.blueprint/stack/` no existe (los ejemplos se revisan y se borran), sus archivos no salen como «Nuevos»: el reporte lo anota en una línea. Códigos: `0` todo al día; `1` hay algo nuevo o actualizable; `2` uso; `3` destino inválido o sin `.blueprint/version`.
+El workflow se prepara con el `CODE_PATHS` y la ruta del contrato que ya tiene el destino, así que solo muestra lo que cambió en el blueprint. Si `.blueprint/stack/` no existe (los ejemplos se revisan y se borran), sus archivos no salen como «Nuevos»: el reporte lo anota en una línea. Las skills de Claude Code se preparan con los nombres que use el proyecto (por ejemplo, `docs/sesiones/plantilla.md`), tanto al instalar como al comparar. Códigos: `0` todo al día; `1` hay algo nuevo o actualizable; `2` uso; `3` destino inválido o sin `.blueprint/version`.
 
 **Códigos de salida:** `0` terminó (puede haber pendientes); `1` falló una escritura (la siguiente corrida completa la instalación) o hay un error interno, como un `VERSION` inexistente, vacío o que no es SemVer 2.0.0; `2` uso incorrecto; `3` el destino no es válido (un archivo, la propia carpeta del blueprint o sin permisos de escritura). Se valida en ese orden: argumentos, `VERSION` y destino, siempre antes de escribir. Detalle: [spec 0001](specs/0001-installer.md).
 
