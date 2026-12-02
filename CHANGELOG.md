@@ -6,6 +6,9 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 
 ## [Sin publicar]
 
+### Corregido
+- `tools/maturity.py` no reconocía la estructura en español de instalaciones anteriores (`docs/sesiones/`, `docs/contrato/` y el ADR de adopción `NNNN-adoptar-…`) y calificaba de menos a esos proyectos. Lo encontró la actualización de un proyecto real.
+
 ## [0.2.1] - 2026-12-01
 
 Presentación del repo público (README, comunidad y código de conducta) y acciones de GitHub al día. Sin cambios en el comportamiento del instalador ni de los gates.

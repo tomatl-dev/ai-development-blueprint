@@ -10,6 +10,8 @@ Criterios de aceptación:
   asistente, vulnerabilidades actuales) sale en «Revisar a mano», nunca como aprobado.
 - CA5. Salida en Markdown por defecto y en JSON con --json. Sin un directorio válido: código 2.
 - CA6. Solo lee: no modifica nada del proyecto auditado. Solo biblioteca estándar.
+- CA7. Reconoce la estructura en español de instalaciones anteriores: docs/sesiones/,
+  docs/contrato/, plantillas «plantilla» y el ADR de adopción «NNNN-adoptar-…».
 """
 
 import json
@@ -127,6 +129,24 @@ class Maturity(unittest.TestCase):
         self.assertTrue(result.stderr)
         result = subprocess.run([sys.executable, str(TOOL)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)
+
+    def test_ca7_reconoce_la_estructura_en_espanol(self):
+        """CA7: proyectos instalados con versiones que usaban nombres en español (sesiones/,
+        contrato/, plantilla, ADR «adoptar-…»). Hallazgo al actualizar un proyecto real."""
+        w = self.repo.write
+        w("docs/sesiones/2026-11-20-primera.md", "sesión real\n")
+        w("docs/sesiones/plantilla.md", "plantilla\n")
+        w("docs/adr/0000-plantilla.md", "plantilla\n")
+        w("docs/adr/0010-adoptar-ai-development-blueprint.md", "adopción\n")
+        w("docs/contrato/README.md", "cómo\n")
+        cats, _ = self.scores()
+        self.assertEqual(cats["sessions"]["score"], 3, cats["sessions"])
+        self.assertIn("docs/sesiones/", " ".join(cats["sessions"]["evidence"]))
+        self.assertEqual(cats["adr"]["score"], 1, "El ADR de adopción no cuenta como propio")
+        self.assertEqual(cats["contract"]["score"], 1, cats["contract"])
+        w("docs/adr/0002-usar-postgres.md", "decisión propia\n")
+        cats, _ = self.scores()
+        self.assertEqual(cats["adr"]["score"], 3)
 
     def test_ca6_solo_lee(self):
         self.full_project()
