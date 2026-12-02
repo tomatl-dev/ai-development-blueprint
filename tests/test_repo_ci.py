@@ -47,7 +47,7 @@ class Workflow(unittest.TestCase):
         self.assertRegex(text, r"(?m)^  pull_request:")
         self.assertRegex(text, r"(?m)^  push:\n\s+branches:\s*\[develop, main\]")
         self.assertRegex(text, r"(?m)^permissions:\n  contents: read\s*$")
-        self.assertNotIn("secrets.", text, "El CI no debe usar secretos del repo")
+        self.assertNotRegex(text, r"\$\{\{\s*secrets\.", "El CI no debe usar secretos del repo")
 
     def test_ca2_check_estricto_en_dos_versiones_de_python(self):
         block = job(ci_text(), "check")
@@ -86,6 +86,19 @@ class Workflow(unittest.TestCase):
             self.assertTrue(pattern.search(path), f"{path} debe contar como código")
         for path in ("docs/PRD.md", "README.md", "CHANGELOG.md", "LICENSE"):
             self.assertFalse(pattern.search(path), f"{path} no debe contar como código")
+
+
+class GitleaksPlatforms(unittest.TestCase):
+    """ROADMAP v0.2.0: Gitleaks validado en runners reales de macOS y Linux arm64."""
+
+    def test_job_en_macos_y_linux_arm64(self):
+        block = job(ci_text(), "gitleaks-platforms")
+        self.assertTrue(block, "Falta el job gitleaks-platforms")
+        self.assertRegex(block, r"runner:\s*\[\s*ubuntu-24\.04-arm,\s*macos-latest\s*\]")
+        self.assertIn("runs-on: ${{ matrix.runner }}", block)
+        for step in ("tools/get-gitleaks.sh", ".blueprint/bin/gitleaks version", "tools/check-secrets.sh"):
+            self.assertIn(step, block)
+        self.assertIn("fetch-depth: 0", block)
 
 
 class StrictMode(unittest.TestCase):

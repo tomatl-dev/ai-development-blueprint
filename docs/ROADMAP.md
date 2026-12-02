@@ -28,7 +28,7 @@ Cada versión termina con evidencia verificable. Ningún módulo nuevo entra sin
 - Validación real de Codex, Cursor y Copilot en un proyecto instalado.
 - ~~**Acciones de GitHub fijadas por SHA**~~ en `quality-gates.yml` y en los CI de los stacks. Hecho en la [spec 0003](specs/0003-repo-ci.md), junto con el CI del propio repo (workflow validado en GitHub y actionlint obligatorio en CI).
 - ~~Dependabot para mantener al día los SHA de las acciones~~: `.github/dependabot.yml`, semanal hacia `develop`.
-- **Gitleaks en otras plataformas** (macOS, Linux arm64) con su checksum en `gitleaks.env`.
+- ~~**Gitleaks en otras plataformas**~~: checksums de Linux arm64, macOS arm64 y macOS x86-64 en `gitleaks.env`, validados en runners reales del CI (salvo macOS x86-64, sin runner).
 
 ## v0.3.0: métricas y reaplicación
 

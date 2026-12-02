@@ -437,7 +437,7 @@ elif [ -e "$R/.git" ] && [ ! -L "$R/.git" ]; then
     [ -n "$key" ] || continue
     if [[ "$url" =~ ^[Hh][Tt][Tt][Pp][Ss]?://[^/]*@ ]]; then
       remote="${key#remote.}"; remote="${remote%.*}"
-      pending_add "git remote «$remote»" "la URL incluye credenciales (no se muestra); quítalas con git remote set-url"
+      pending_add "git remote «${remote}»" "la URL incluye credenciales (no se muestra); quítalas con git remote set-url"
     fi
   done <<<"$remotes"
   unset remotes url

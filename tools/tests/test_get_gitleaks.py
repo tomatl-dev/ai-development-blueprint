@@ -17,6 +17,9 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[1]
 SCRIPT = TOOLS / "get-gitleaks.sh"
 VERSION = "9.9.9"
+# (uname -s, uname -m) → sufijo del asset y clave en gitleaks.env
+PLATFORMS = {("Linux", "x86_64"): "LINUX_X64", ("Linux", "aarch64"): "LINUX_ARM64",
+             ("Darwin", "arm64"): "DARWIN_ARM64", ("Darwin", "x86_64"): "DARWIN_X64"}
 
 
 def fake_tarball(version: str) -> bytes:
@@ -60,9 +63,15 @@ class GetGitleaks(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def write_env(self, sha: str, version: str = VERSION):
+    def write_env(self, sha: str, version: str = VERSION, key: str = "LINUX_X64"):
+        """Fija `sha` para la plataforma `key`; las demás llevan un checksum que no coincide."""
+        lines = [f"GITLEAKS_SHA256_{k}={sha if k == key else 'f' * 64}" for k in PLATFORMS.values()]
         (self.tools / "gitleaks.env").write_text(
-            f"# Versión fija de Gitleaks\nGITLEAKS_VERSION={version}\nGITLEAKS_SHA256_LINUX_X64={sha}\n")
+            f"# Versión fija de Gitleaks\nGITLEAKS_VERSION={version}\n" + "\n".join(lines) + "\n")
+
+    def fake_uname(self, system: str, machine: str):
+        (self.bin / "uname").write_text(f'#!/usr/bin/env bash\n[ "$1" = -m ] && echo {machine} || echo {system}\n')
+        (self.bin / "uname").chmod(0o755)
 
     def run_get(self, *args, path=None):
         env = {**os.environ, "TMPDIR": str(self.tmpdir), "PATH": path or f"{self.bin}:{os.environ['PATH']}"}
@@ -132,10 +141,60 @@ class GetGitleaks(unittest.TestCase):
         self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
         self.assertEqual(self.last(result), "Resultado: NO EJECUTADO")
 
+    def test_cada_plataforma_usa_su_asset_y_su_checksum(self):
+        for (system, machine), key in PLATFORMS.items():
+            with self.subTest(f"{system}/{machine}"):
+                self.write_env(self.sha, key=key)
+                self.fake_uname(system, machine)
+                dest = self.base / f"destino {key}"
+                result = self.run_get(str(dest))
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                asset = f"gitleaks_{VERSION}_{key.lower()}.tar.gz"
+                self.assertIn(f"/v{VERSION}/{asset}", self.curl_log.read_text())
+                self.assertTrue((dest / "gitleaks").is_file())
+
+    def test_checksum_de_otra_plataforma_no_sirve(self):
+        self.write_env(self.sha, key="LINUX_X64")
+        self.fake_uname("Darwin", "arm64")
+        result = self.run_get(str(self.dest))
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertFalse((self.dest / "gitleaks").exists())
+
+    def test_sin_sha256sum_usa_shasum(self):
+        """macOS trae shasum y no sha256sum."""
+        self.write_env(self.sha)
+        folder = self.base / "bin sin sha256sum"
+        folder.mkdir()
+        for name in ("uname", "mktemp", "rm", "tar", "mkdir", "mv", "chmod", "cut", "git", "dirname", "grep", "cp", "bash", "gzip"):
+            found = shutil.which(name)
+            if found:
+                (folder / name).symlink_to(found)
+        (folder / "curl").symlink_to(self.bin / "curl")
+        sha256sum = shutil.which("sha256sum")
+        (folder / "shasum").write_text(f'#!/usr/bin/env bash\n[ "$1" = -a ] && [ "$2" = 256 ] || exit 9\nshift 2\nexec "{sha256sum}" "$@"\n')
+        (folder / "shasum").chmod(0o755)
+        result = self.run_get(str(self.dest), path=str(folder))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue((self.dest / "gitleaks").is_file())
+
+    def test_scripts_portables_a_bash_32(self):
+        """En el bash 3.2 de macOS, `$version…` lee el carácter no ASCII como parte del nombre
+        (lo atrapó el job gitleaks-platforms). Las variables pegadas a texto no ASCII van entre llaves."""
+        import re
+        pattern = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7F]")
+        for script in sorted(TOOLS.glob("*.sh")):
+            for number, line in enumerate(script.read_text(encoding="utf-8").splitlines(), start=1):
+                with self.subTest(f"{script.name}:{number}"):
+                    self.assertNotRegex(line, pattern)
+
+    def test_gitleaks_env_real_fija_las_cuatro_plataformas(self):
+        text = (TOOLS / "gitleaks.env").read_text()
+        for key in PLATFORMS.values():
+            self.assertRegex(text, rf"(?m)^GITLEAKS_SHA256_{key}=[0-9a-f]{{64}}$")
+
     def test_otra_plataforma_no_ejecutado(self):
         self.write_env(self.sha)
-        (self.bin / "uname").write_text('#!/usr/bin/env bash\n[ "$1" = -m ] && echo aarch64 || echo Darwin\n')
-        (self.bin / "uname").chmod(0o755)
+        self.fake_uname("FreeBSD", "amd64")
         result = self.run_get(str(self.dest))
         self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
         self.assertEqual(self.last(result), "Resultado: NO EJECUTADO")
