@@ -80,7 +80,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04-arm, macos-latest]
+        # macOS solo en push a develop y main: en los PR su runner suele quedarse en cola
+        # (capacidad de GitHub) y no es un check obligatorio.
+        runner: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-24.04-arm", "macos-latest"]' || '["ubuntu-24.04-arm"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -93,3 +95,10 @@ jobs:
           .blueprint/bin/gitleaks version
       - name: Gate de secretos en esta plataforma
         run: tools/check-secrets.sh
+      - name: install.sh se detiene con el bash 3.2 de macOS y dice qué instalar
+        if: runner.os == 'macOS'
+        run: |
+          set +e
+          /bin/bash install.sh --help 2>"$RUNNER_TEMP/err.txt"; code=$?
+          cat "$RUNNER_TEMP/err.txt"
+          test "$code" -eq 1 && grep -q 'brew install bash coreutils' "$RUNNER_TEMP/err.txt"

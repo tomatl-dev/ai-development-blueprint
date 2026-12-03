@@ -121,7 +121,13 @@ Desde una copia del blueprint (`git clone`, ver [Empezar en 1 minuto](#empezar-e
 - Deja `.blueprint/version` (versión, fecha y opciones), `.blueprint/tools/` (los gates y, con API, las herramientas de contrato) y `.github/workflows/quality-gates.yml` (sin el job `contract` con `--no-api`). Agrega `.blueprint/bin/` al `.gitignore`, donde `get-gitleaks.sh` deja Gitleaks.
 - **Códigos de salida:** `0` terminó (puede haber pendientes); `1` falló una escritura o el blueprint está roto (por ejemplo, `VERSION` inválido); `2` uso incorrecto; `3` destino inválido. Con 1, volver a correr el mismo comando completa la instalación.
 - **Cambio incompatible:** el stack ya no es el cuarto argumento; usa `--stack`.
-- **Requisitos:** bash ≥ 4, GNU coreutils (`ln -T`, `stat -c`, `chmod --reference`), `find`, `grep`, `sed` y `cmp`. git es opcional. Validado en Linux; macOS y Windows nativo están **sin validar**.
+- **Requisitos:** bash ≥ 4, GNU coreutils (`ln -T`, `stat -c`, `chmod --reference`), `find`, `grep`, `sed` y `cmp`. git es opcional. Si falta algo, `install.sh` se detiene al inicio y dice qué instalar.
+- **En macOS** (trae bash 3.2 y utilidades BSD):
+  ```bash
+  brew install bash coreutils
+  export PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
+  "$(brew --prefix)/bin/bash" install.sh ~/repo/mi-proyecto "Mi proyecto" "Qué es"
+  ```
 
 ### Actualizar un proyecto ya instalado
 
@@ -222,6 +228,20 @@ Claude Code las hace cumplir con hooks que instala `adapters/claude/`; los demá
 | No leer `.env` | `.claude/hooks/protect-env.py` (PreToolUse) bloquea leer, editar, buscar o usar en Bash `.env` y `.env.*`, salvo `.env.example`. `permissions.deny` niega `.env` exacto por si el hook no puede correr | La regla de `AGENTS.md`, el `.gitignore`, Gitleaks en CI y las exclusiones de contenido de cada herramienta (por ejemplo, `.cursorignore` o la exclusión de contenido de Copilot) |
 | Lint al editar | `.claude/hooks/lint-on-edit.py` (PostToolUse) corre la regla de `.blueprint/lint-on-edit` sobre el archivo editado y le muestra los errores al agente. Sin ese archivo no hace nada; cada stack trae un ejemplo | El linter en pre-commit y en CI; `.blueprint/lint-on-edit` sirve de lista de comandos |
 
+
+## Limitaciones conocidas
+
+Para que nadie se frustre con algo que ya sabemos:
+
+- **Validado en pocos proyectos reales,** todos con API y front. Los adaptadores de Codex, Cursor y Copilot están **sin validar** en un proyecto instalado.
+- **Los hooks** (`.env` protegido y lint al editar) **solo existen para Claude Code**. Los demás agentes tienen el equivalente documentado, no un bloqueo.
+- **Sistemas:** Linux y macOS con bash ≥ 4 y GNU coreutils. Windows nativo no está soportado; WSL debería funcionar, pero está sin validar.
+- **Gitleaks** tiene checksum para Linux (x86-64, arm64) y macOS (arm64, x86-64); macOS x86-64 está sin validar en CI.
+- **La documentación está en español.** Los nombres de archivos, en inglés.
+- **`tools/maturity.py` llega a 3** en lo que el CI no puede revisar (reglas, specs, decisiones y bitácora): que una spec esté bien pensada lo juzga una persona.
+- **Actualizar** es con `install.sh --diff`, que solo muestra; aplicar los cambios todavía es a mano (`--update` está en el ROADMAP).
+
+¿Lo probaste? Cuéntanos con la plantilla [«Probé el blueprint»](https://github.com/tomatl-dev/ai-development-blueprint/issues/new?template=probe.yml): lo que te estorbó es lo más útil.
 
 ## Cómo se construyó este repo
 

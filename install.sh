@@ -10,6 +10,20 @@
 # Requiere bash >= 4 y GNU coreutils (ln -T, stat -c, chmod --reference). git es opcional.
 set -uo pipefail
 
+# --- 0. Entorno: antes de cualquier sintaxis de bash 4 (macOS trae bash 3.2 y utilidades BSD) ---
+if [ -z "${BASH_VERSINFO:-}" ] || [ "${BASH_VERSINFO[0]}" -lt 4 ]; then
+  echo "install.sh: necesita bash 4 o más; este es ${BASH_VERSION:-desconocido}." >&2
+  echo "  En macOS: brew install bash coreutils" >&2
+  echo "  y corre: \"\$(brew --prefix)/bin/bash\" install.sh <opciones> <destino> <nombre> <descripción>" >&2
+  exit 1
+fi
+if ! stat -c %s -- "$0" >/dev/null 2>&1; then
+  echo "install.sh: necesita GNU coreutils (stat -c, ln -T, chmod --reference)." >&2
+  echo "  En macOS: brew install coreutils" >&2
+  echo "  y antes de correrlo: export PATH=\"\$(brew --prefix coreutils)/libexec/gnubin:\$PATH\"" >&2
+  exit 1
+fi
+
 usage() {
   cat <<'HELP'
 Uso: ./install.sh [opciones] <destino> <nombre> <descripción>

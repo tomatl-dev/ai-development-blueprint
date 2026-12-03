@@ -94,7 +94,9 @@ class GitleaksPlatforms(unittest.TestCase):
     def test_job_en_macos_y_linux_arm64(self):
         block = job(ci_text(), "gitleaks-platforms")
         self.assertTrue(block, "Falta el job gitleaks-platforms")
-        self.assertRegex(block, r"runner:\s*\[\s*ubuntu-24\.04-arm,\s*macos-latest\s*\]")
+        self.assertIn('''"ubuntu-24.04-arm", "macos-latest"''', block, "macOS corre en los push")
+        self.assertIn('''|| \'["ubuntu-24.04-arm"]\'''', block, "En los PR, solo arm")
+        self.assertIn("/bin/bash install.sh --help", block, "Valida el aviso de bash 3.2 en macOS")
         self.assertIn("runs-on: ${{ matrix.runner }}", block)
         for step in ("tools/get-gitleaks.sh", ".blueprint/bin/gitleaks version", "tools/check-secrets.sh"):
             self.assertIn(step, block)
