@@ -1,0 +1,63 @@
+name: Probé el blueprint
+description: Cuéntanos cómo te fue al instalarlo o usarlo en un proyecto. Lo que te estorbó es lo más útil.
+labels: [prueba]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¡Gracias por probarlo! No hace falta que sea largo. Nunca pegues secretos, ni nombres de clientes si no quieres hacerlos públicos.
+  - type: input
+    id: version
+    attributes:
+      label: Versión
+      description: Contenido de `VERSION` del blueprint o de `.blueprint/version` en tu proyecto.
+      placeholder: 0.3.0
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Asistente de IA que usas
+      multiple: true
+      options:
+        - Claude Code
+        - Codex
+        - Cursor
+        - Copilot
+        - Otro
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Sistema
+      options:
+        - Linux
+        - macOS
+        - Windows con WSL
+        - Otro
+    validations:
+      required: true
+  - type: textarea
+    id: project
+    attributes:
+      label: En qué lo probaste
+      description: Tipo de proyecto, stack y si era nuevo o ya existía.
+    validations:
+      required: true
+  - type: textarea
+    id: friction
+    attributes:
+      label: Qué te estorbó o no entendiste
+      description: Lo más útil de este formulario. Si algo falló, pega la salida con la línea «Resultado:».
+    validations:
+      required: true
+  - type: textarea
+    id: useful
+    attributes:
+      label: Qué te sirvió
+  - type: textarea
+    id: maturity
+    attributes:
+      label: Madurez antes y después (opcional)
+      description: La salida de `python3 tools/maturity.py <tu proyecto>`, si la corriste.

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class Community(unittest.TestCase):
     def test_archivos_de_comunidad(self):
         for rel in ("README.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", ".github/pull_request_template.md",
-                    ".github/ISSUE_TEMPLATE/error.yml", ".github/ISSUE_TEMPLATE/propuesta.yml", ".github/ISSUE_TEMPLATE/config.yml"):
+                    ".github/ISSUE_TEMPLATE/error.yml", ".github/ISSUE_TEMPLATE/propuesta.yml", ".github/ISSUE_TEMPLATE/config.yml", ".github/ISSUE_TEMPLATE/probe.yml"):
             with self.subTest(rel):
                 self.assertTrue((ROOT / rel).is_file(), f"Falta {rel}")
 
@@ -40,6 +40,8 @@ class Community(unittest.TestCase):
         self.assertIn("git clone", readme.split("## Principios")[0], "El inicio rápido empieza con git clone")
         self.assertIn("In English", readme)
         self.assertRegex(readme, r"actions/workflows/ci\.yml/badge\.svg")
+        self.assertIn("## Limitaciones conocidas", readme)
+        self.assertIn("template=probe.yml", readme)
         for link in ("CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md"):
             self.assertIn(f"]({link})", readme)
 

@@ -6,6 +6,13 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 
 ## [Sin publicar]
 
+### Agregado
+- `install.sh` revisa el entorno al inicio: con bash < 4 o sin GNU coreutils (como en macOS) se detiene y dice qué instalar, en vez de fallar a mitad del camino. El runner de macOS del CI lo comprueba con el bash 3.2 del sistema.
+- README: sección «Limitaciones conocidas» e instrucciones para macOS; plantilla de issue «Probé el blueprint» para recoger la experiencia de quien lo pruebe.
+
+### Cambiado
+- El job `gitleaks (macos-latest)` corre solo en los push a `develop` y `main`: en los PR su runner se quedaba en cola por capacidad de GitHub y aparecía cancelado. Linux arm64 sigue corriendo en cada PR.
+
 ## [0.3.0] - 2026-12-02
 
 Actualizar un proyecto ya instalado: `install.sh --diff` y todo lo que salió del primer proyecto real (nombres anteriores en español, skills adaptadas a cada proyecto y `maturity.py` corregido).
