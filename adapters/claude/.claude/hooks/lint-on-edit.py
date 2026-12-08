@@ -40,6 +40,14 @@ def rules(project: Path):
     return found
 
 
+def first_rule(project: Path, name: str, relative: str):
+    """La primera regla cuyo patrón coincide con el nombre o con la ruta relativa, o None."""
+    for pattern, command in rules(project):
+        if fnmatch.fnmatch(name, pattern) or fnmatch.fnmatch(relative, pattern):
+            return pattern, command
+    return None
+
+
 def main() -> int:
     try:
         event = json.load(sys.stdin)
@@ -54,11 +62,10 @@ def main() -> int:
         relative = target.relative_to(project).as_posix()
     except ValueError:
         return 0  # fuera del proyecto
-    for pattern, command in rules(project):
-        if fnmatch.fnmatch(target.name, pattern) or fnmatch.fnmatch(relative, pattern):
-            break
-    else:
+    rule = first_rule(project, target.name, relative)
+    if rule is None:
         return 0
+    pattern, command = rule
     try:
         args = [part.replace("{file}", relative) for part in shlex.split(command)]
         result = subprocess.run(args, cwd=project, capture_output=True, text=True, timeout=TIMEOUT)

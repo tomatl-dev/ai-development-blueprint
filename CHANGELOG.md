@@ -14,6 +14,7 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 - El job `gitleaks (macos-latest)` corre solo en los push a `develop` y `main`: en los PR su runner se quedaba en cola por capacidad de GitHub y aparecía cancelado. Linux arm64 sigue corriendo en cada PR.
 
 ### Corregido
+- `lint-on-edit.py` ya no da un falso positivo de ruff (`B007`, variable de ciclo sin usar) en un proyecto que lintea con las reglas `B`: la búsqueda de la regla pasa a `first_rule`, sin `for…else`. Sin cambio de comportamiento. Lo encontró la actualización de un proyecto real.
 - El gate de CHANGELOG compara desde el merge-base de la base y la rama, no desde la punta de la base. Si la rama destino avanzaba después de crear la rama, sus cambios se leían al revés: daba APROBADO cuando la base había quitado líneas del CHANGELOG (por ejemplo, al liberar una versión) y FALLÓ cuando había cambiado código. Sin ancestro común queda en NO EJECUTADO. Lo encontró la revisión independiente de un proyecto real, que ya lo traía parchado. Para adoptarlo en un proyecto instalado: `install.sh --diff` y copiar `gate-lib.sh` y `check-changelog.sh`.
 
 ## [0.3.0] - 2026-12-02
