@@ -108,6 +108,61 @@ class CheckChangelog(unittest.TestCase):
         self.assertState(result, 1, "FALLÓ")
         self.assertIn("[skip-changelog: <motivo>]", result.stdout)
 
+    # --- Base que avanzó después de crear la rama (merge-base) ----------------
+
+    def branch_from_base(self, base_commits: list[tuple[str, dict[str, str]]], branch_files: dict[str, str]) -> str:
+        """Crea la rama en self.base, avanza main con base_commits y deja la rama con branch_files.
+
+        Devuelve la punta de main, que es lo que GitHub da como `pull_request.base.sha`.
+        """
+        self.repo.git("switch", "-q", "-c", "feature")
+        self.repo.commit("cambio de la rama", branch_files)
+        self.repo.git("switch", "-q", "main")
+        for message, files in base_commits:
+            self.repo.commit(message, files)
+        tip = self.repo.git("rev-parse", "HEAD")
+        self.repo.git("switch", "-q", "feature")
+        return tip
+
+    def test_base_que_avanzo_no_da_aprobado_falso(self):
+        # La base liberó una versión y quitó una línea del CHANGELOG; la rama cambia código sin CHANGELOG.
+        # Contra la punta de la base, esa línea parece agregada por la rama.
+        tip = self.branch_from_base(
+            [("chore(release): v1", {"CHANGELOG.md": "# Changelog\n\n## [1.0.0] - inicio\n"})],
+            {"src/app.py": "x = 2\n"},
+        )
+        result = self.check(tip, "HEAD", CODE)
+        self.assertState(result, 1, "FALLÓ")
+        self.assertIn("punto donde nace la rama", result.stdout)
+
+    def test_base_que_avanzo_no_da_fallo_falso(self):
+        # La base cambió código con su CHANGELOG; la rama solo cambia documentación.
+        tip = self.branch_from_base(
+            [("feat: otro", {"src/otro.py": "y = 1\n", "CHANGELOG.md": "# Changelog\n\n- inicio\n- otro\n"})],
+            {"docs/a.md": "texto\n"},
+        )
+        self.assertState(self.check(tip, "HEAD", CODE), 0, "NO APLICA")
+
+    def test_base_que_avanzo_aprueba_el_changelog_de_la_rama(self):
+        tip = self.branch_from_base(
+            [("feat: otro", {"src/otro.py": "y = 1\n", "CHANGELOG.md": "# Changelog\n\n- inicio\n- otro\n"})],
+            {"src/app.py": "x = 2\n", "CHANGELOG.md": "# Changelog\n\n- inicio\n- cambio\n"},
+        )
+        self.assertState(self.check(tip, "HEAD", CODE), 0, "APROBADO")
+
+    def test_base_ancestro_de_head_no_avisa(self):
+        self.repo.commit("feat: cambio", {"src/app.py": "x = 2\n"})
+        result = self.check(self.base, "HEAD", CODE)
+        self.assertNotIn("punto donde nace la rama", result.stdout)
+
+    def test_sin_ancestro_comun_no_ejecutado(self):
+        self.repo.git("switch", "-q", "--orphan", "otra")
+        other = self.repo.commit("otra historia", {"src/otra.py": "z = 1\n"})
+        self.repo.git("switch", "-q", "-f", "main")
+        result = self.check(other, "HEAD", CODE)
+        self.assertState(result, 3, "NO EJECUTADO")
+        self.assertIn("ancestro común", result.stdout)
+
     # --- Rutas de código sin stack (P3) -------------------------------------
 
     def test_sin_expresion_cuenta_como_codigo_todo_salvo_docs(self):
