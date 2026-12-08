@@ -19,6 +19,18 @@ gate_is_commit() {
   [ -n "$1" ] && [ "$1" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$1^{commit}" 2>/dev/null
 }
 
+# Deja en GATE_FROM el commit desde el que se compara $1 (base) con $2 (head): su merge-base, el punto donde
+# nace la rama (spec 0002 §3). Comparar contra la punta de la base mete al revés lo que entró a la base después
+# (en un PR de GitHub, `pull_request.base.sha` es esa punta). Si la base es ancestro de head, es la base misma.
+# Sin ancestro común (historias no relacionadas o un clon superficial): NO EJECUTADO.
+gate_from_merge_base() {
+  GATE_FROM="$(git merge-base "$1" "$2" 2>/dev/null)" \
+    || gate_not_run "$1 y $2 no tienen un ancestro común (¿historias no relacionadas o un clon superficial?): el gate no se ejecutó."
+  if [ "$GATE_FROM" != "$(git rev-parse "$1^{commit}")" ]; then
+    echo "Se compara desde el punto donde nace la rama (${GATE_FROM:0:7}), no desde la punta de la base (${1:0:7})."
+  fi
+}
+
 # Busca la marca de omisión «[$1: <motivo>]» en los commits de $2..$3.
 # Si hay una con motivo, deja en GATE_SKIP «<commit abreviado>: <motivo>» y devuelve 0.
 # Avisa (::warning::) de cada marca sin motivo; esas no omiten nada.

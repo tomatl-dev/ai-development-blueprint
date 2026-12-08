@@ -13,6 +13,9 @@ Tipos: **Agregado**, **Cambiado**, **Corregido**, **Eliminado**, **Seguridad**.
 ### Cambiado
 - El job `gitleaks (macos-latest)` corre solo en los push a `develop` y `main`: en los PR su runner se quedaba en cola por capacidad de GitHub y aparecía cancelado. Linux arm64 sigue corriendo en cada PR.
 
+### Corregido
+- El gate de CHANGELOG compara desde el merge-base de la base y la rama, no desde la punta de la base. Si la rama destino avanzaba después de crear la rama, sus cambios se leían al revés: daba APROBADO cuando la base había quitado líneas del CHANGELOG (por ejemplo, al liberar una versión) y FALLÓ cuando había cambiado código. Sin ancestro común queda en NO EJECUTADO. Lo encontró la revisión independiente de un proyecto real, que ya lo traía parchado. Para adoptarlo en un proyecto instalado: `install.sh --diff` y copiar `gate-lib.sh` y `check-changelog.sh`.
+
 ## [0.3.0] - 2026-12-02
 
 Actualizar un proyecto ya instalado: `install.sh --diff` y todo lo que salió del primer proyecto real (nombres anteriores en español, skills adaptadas a cada proyecto y `maturity.py` corregido).

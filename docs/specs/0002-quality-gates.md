@@ -56,6 +56,7 @@ Las tres herramientas de gate (`check-changelog.sh`, `check-contract.sh` y `chec
 - Cuenta como código lo que coincide con la expresión regular.
 - **Sin expresión, o con una vacía** (un proyecto sin stack), cuenta como código **todo cambio salvo** `CHANGELOG.md`, `docs/` y los `*.md`. Es la opción conservadora: es preferible pedir un CHANGELOG de más que dar un verde falso (decisión P3).
 - **APROBADO** exige que `CHANGELOG.md` **agregue** al menos una línea en el rango. Solo borrar no cuenta.
+- El rango empieza en el **merge-base** de `<base>` y `<head>` (donde nace la rama), no en la punta de `<base>`: en un PR, `pull_request.base.sha` es la punta de la rama destino, y lo que entró ahí después se leía al revés (un APROBADO falso si la base quitó líneas del CHANGELOG, un FALLÓ falso si cambió código). Si `<base>` es ancestro de `<head>`, el merge-base es `<base>`. Sin ancestro común (historias no relacionadas o un clon superficial), NO EJECUTADO.
 - No comprueba en qué sección está la línea agregada. Es una limitación conocida; T5 puede afinarla.
 
 ### `check-contract.sh <base> <head> [<contrato>]`
