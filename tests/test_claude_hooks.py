@@ -146,6 +146,14 @@ class LintOnEdit(unittest.TestCase):
             self.assertEqual(self.run_lint(outside).returncode, 0)
         self.assertFalse(self.marker.exists(), "No debe correr el linter")
 
+    def test_ca5_aplica_la_primera_regla_que_coincide(self):
+        first, second = self.linter(1, "first lint"), self.linter(0, "second lint")
+        (self.project / ".blueprint/lint-on-edit").write_text(
+            f'*.js "{second}" {{file}}\nsrc/*.py "{first}" {{file}}\n*.py "{second}" {{file}}\n')
+        result = self.run_lint()
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("src/*.py", result.stderr)
+
     def test_ca5_linter_inexistente_no_ejecutado(self):
         self.configure("*.py /nonexistent/linter {file}")
         result = self.run_lint()
